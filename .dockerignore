@@ -1,0 +1,22 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.github
+.env
+.env.*
+!.env.example
+.storage
+**/.storage
+tests/e2e/test-results
+tests/e2e/playwright-report
+playwright-report
+test-results
+coverage
+*.log
+index html.txt
+docs
+README.md
+AUDIT.md
+FEATURES_MATRIX.md
