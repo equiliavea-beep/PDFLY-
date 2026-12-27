@@ -165,6 +165,38 @@ export async function processPdfClient(opts: {
   return result;
 }
 
+function crc32(buf: Uint8Array): number {
+  let c = ~0;
+  for (let i = 0; i < buf.length; i++) { c ^= buf[i]!; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
+  return ~c >>> 0;
+}
+function makeZip(files: { name: string; data: Uint8Array }[]): Blob {
+  const enc = new TextEncoder();
+  const local: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+    const lh = new ArrayBuffer(30); const lv = new DataView(lh);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(8, 0, true); lv.setUint16(10, 0, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
+    local.push(new Uint8Array(lh), name, data);
+    const ch = new ArrayBuffer(46); const cv = new DataView(ch);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true);
+    cv.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch), name);
+    offset += 30 + name.length + data.length;
+  }
+  const centralSize = central.reduce((n, p) => n + p.length, 0);
+  const eocd = new ArrayBuffer(22); const ev = new DataView(eocd);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...local, ...central, new Uint8Array(eocd)] as BlobPart[], { type: "application/zip" });
+}
+
 async function processPdfClientCore(opts: {
   toolId: string;
   files: File[];
@@ -329,6 +361,34 @@ async function processPdfClientCore(opts: {
     page.drawImage(sig, { x: Math.min(x, width - sigWidth), y: Math.min(y, height - sigHeight), width: sigWidth, height: sigHeight });
     const bytes = await src.save();
     return { blob: toPdfBlob(bytes), filename: "signe.pdf", pages: src.getPageCount(), note: "Signature visuelle appliquée (non certifiée)." };
+  }
+
+  if (toolId === "pdf-to-images") {
+    const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
+      try { pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString(); } catch { /* fallback: main-thread render */ }
+    }
+    const loadingTask = pdfjs.getDocument({ data: await fileToBytes(first), useSystemFonts: true, disableFontFace: true, isEvalSupported: false });
+    const doc = await loadingTask.promise;
+    const images: { name: string; data: Uint8Array }[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Impossible de créer le rendu image.");
+      await page.render({ canvasContext: ctx as any, viewport }).promise;
+      const dataUrl = canvas.toDataURL("image/png");
+      const bin = atob(dataUrl.split(",")[1] || "");
+      const bytes = new Uint8Array(bin.length);
+      for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+      images.push({ name: `page-${String(i).padStart(3, "0")}.png`, data: bytes });
+      page.cleanup?.();
+    }
+    doc.destroy?.();
+    return { blob: makeZip(images), filename: "images.zip", pages: images.length, note: `${images.length} page(s) exportée(s) en PNG (ZIP).` };
   }
 
   throw new Error("Cet outil n'est pas encore disponible en mode local. Il sera activé dès que son moteur sera prêt.");
