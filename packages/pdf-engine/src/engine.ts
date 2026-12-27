@@ -58,14 +58,6 @@ const OUTPUT_NAMES: Record<ToolId, string> = {
   organize: "organise.pdf",
   protect: "protege.pdf",
   sign: "signe.pdf",
-  layout: "mise-en-page.pdf",
-  "image-watermark": "watermark-image.pdf",
-  "selective-rotate": "rotation-selective.pdf",
-  "advanced-format": "formatage-avance.pdf",
-  "multi-signature": "multi-signature.pdf",
-  encadrement: "encadrement.pdf",
-  compare: "difference.pdf",
-  workflow: "workflow.pdf",
 };
 
 async function loadPdf(input: EngineInput | undefined): Promise<PDFDocument> {
@@ -301,14 +293,6 @@ export async function runTool(toolId: ToolId, inputs: EngineInput[], options: En
       break;
     case "pdf-to-images":
     case "protect":
-    case "layout":
-    case "image-watermark":
-    case "selective-rotate":
-    case "advanced-format":
-    case "multi-signature":
-    case "encadrement":
-    case "compare":
-    case "workflow":
       throw new PdfEngineError("NOT_IMPLEMENTED", "Cet outil n'est pas encore disponible.");
     default:
       throw new PdfEngineError("NOT_IMPLEMENTED", "Outil inconnu.");

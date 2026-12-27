@@ -1,10 +1,107 @@
 import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
 
 export type ToolId =
-  | "merge" | "split" | "compress" | "rotate" | "delete-pages"
-  | "images-to-pdf" | "pdf-to-images" | "watermark" | "numbering"
-  | "organize" | "protect" | "sign" | "layout" | "image-watermark"
-  | "selective-rotate" | "advanced-format" | "multi-signature" | "encadrement" | "compare" | "workflow";
+  | "merge"
+  | "split"
+  | "compress"
+  | "rotate"
+  | "delete-pages"
+  | "images-to-pdf"
+  | "pdf-to-images"
+  | "watermark"
+  | "numbering"
+  | "organize"
+  | "protect"
+  | "sign";
+
+type LayoutTemplate = "none" | "classique" | "editorial" | "minimal" | "corporate";
+type PageFormat = "original" | "A4" | "A5" | "A3";
+type DocLanguage = "fr" | "en" | "es";
+
+const FORMAT_SIZES: Record<Exclude<PageFormat, "original">, [number, number]> = {
+  A3: [841.89, 1190.55],
+  A4: [595.28, 841.89],
+  A5: [419.53, 595.28],
+};
+const COPY: Record<DocLanguage, { prepared: string; date: string; format: string; pages: string; footer: string }> = {
+  fr: { prepared: "Préparé par", date: "Date", format: "Format", pages: "pages", footer: "Généré avec PDFly FLOW" },
+  en: { prepared: "Prepared by", date: "Date", format: "Format", pages: "pages", footer: "Generated with PDFly FLOW" },
+  es: { prepared: "Preparado por", date: "Fecha", format: "Formato", pages: "páginas", footer: "Generado con PDFly FLOW" },
+};
+const LOCALES: Record<DocLanguage, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES" };
+function sanitizeText(value: unknown): string {
+  return String(value ?? "").replace(/[^\x20-\x7E\u00A0-\u00FF]/g, " ").replace(/\s+/g, " ").trim();
+}
+function wrapLines(text: string, font: any, size: number, maxWidth: number): string[] {
+  const words = sanitizeText(text).split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) > maxWidth && current) { lines.push(current); current = word; }
+    else current = candidate;
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 4);
+}
+async function applyLayoutClient(pdfBytes: Uint8Array, options: { layout?: LayoutTemplate; format?: PageFormat; language?: DocLanguage; title?: string }): Promise<Uint8Array> {
+  const layout = options.layout ?? "none";
+  const format = options.format ?? "original";
+  const language = options.language ?? "fr";
+  const hasCover = layout !== "none";
+  const targetSize = format !== "original" ? FORMAT_SIZES[format] : null;
+  if (!hasCover && !targetSize) return pdfBytes;
+  const source = await PDFDocument.load(pdfBytes);
+  const out = await PDFDocument.create();
+  const copy = COPY[language] ?? COPY.fr;
+  if (hasCover) {
+    const size = targetSize ?? FORMAT_SIZES.A4;
+    const page = out.addPage(size);
+    const { width, height } = page.getSize();
+    const bold = await out.embedFont(StandardFonts.HelveticaBold);
+    const regular = await out.embedFont(StandardFonts.Helvetica);
+    const margin = Math.max(48, width * 0.1);
+    const usable = width - margin * 2;
+    const titleSize = layout === "editorial" ? 34 : layout === "minimal" ? 24 : 30;
+    const centered = layout !== "editorial" && layout !== "corporate";
+    const title = sanitizeText(options.title?.trim() || "Document") || "Document";
+    const titleLines = wrapLines(title, bold, titleSize, usable);
+    const date = new Date().toLocaleDateString(LOCALES[language] ?? LOCALES.fr, { day: "2-digit", month: "long", year: "numeric" });
+    const info = [`${copy.prepared} PDFly FLOW`, `${copy.date} ${date}`, `${copy.format} · ${source.getPageCount()} ${copy.pages}`];
+    const ink = rgb(0.075, 0.09, 0.13); const accent = rgb(0.1, 0.57, 0.94); const muted = rgb(0.45, 0.48, 0.55); const white = rgb(1, 1, 1);
+    if (layout === "corporate") {
+      const band = Math.max(120, height * 0.18);
+      page.drawRectangle({ x: 0, y: height - band, width, height: band, color: ink });
+      let y = height - band / 2 - (titleLines.length * titleSize) / 2 + titleSize;
+      for (const line of titleLines) { page.drawText(line, { x: margin, y, size: titleSize, font: bold, color: white }); y -= titleSize * 1.15; }
+      let infoY = height - band - 48;
+      for (const line of info) { page.drawText(sanitizeText(line), { x: margin, y: infoY, size: 11, font: regular, color: muted }); infoY -= 18; }
+    } else {
+      if (layout === "editorial") page.drawRectangle({ x: margin, y: height * 0.32, width: 3, height: height * 0.42, color: accent });
+      let y = height * (layout === "minimal" ? 0.66 : 0.7);
+      if (layout === "classique") page.drawRectangle({ x: width / 2 - 32, y: y + titleSize + 34, width: 64, height: 3, color: accent });
+      if (layout === "minimal") page.drawRectangle({ x: margin, y: y + titleSize + 26, width: usable, height: 0.8, color: rgb(0.85, 0.87, 0.9) });
+      const xFor = (text: string, size: number) => centered ? (width - bold.widthOfTextAtSize(text, size)) / 2 : margin + 18;
+      for (const line of titleLines) { page.drawText(line, { x: xFor(line, titleSize), y, size: titleSize, font: bold, color: ink }); y -= titleSize * 1.15; }
+      let infoY = y - 26;
+      for (const line of info) { const clean = sanitizeText(line); const x = centered ? (width - regular.widthOfTextAtSize(clean, 11)) / 2 : margin + 18; page.drawText(clean, { x, y: infoY, size: 11, font: regular, color: muted }); infoY -= 18; }
+    }
+    const footer = sanitizeText(copy.footer);
+    page.drawText(footer, { x: (width - regular.widthOfTextAtSize(footer, 9)) / 2, y: Math.max(36, height * 0.06), size: 9, font: regular, color: muted });
+  }
+  if (targetSize) {
+    for (const sourcePage of source.getPages()) {
+      const embedded = await out.embedPage(sourcePage);
+      const page = out.addPage(targetSize);
+      const scale = Math.min(targetSize[0] / embedded.width, targetSize[1] / embedded.height);
+      page.drawPage(embedded, { x: (targetSize[0] - embedded.width * scale) / 2, y: (targetSize[1] - embedded.height * scale) / 2, xScale: scale, yScale: scale });
+    }
+  } else {
+    const copied = await out.copyPages(source, source.getPageIndices());
+    copied.forEach((p) => out.addPage(p));
+  }
+  return out.save();
+}
 
 function parseRanges(input: string, maxPage: number): number[] {
   const pages = new Set<number>();
@@ -52,6 +149,31 @@ export async function processPdfClient(opts: {
   const first = files[0];
   if (!first) throw new Error("Aucun fichier fourni.");
 
+  const result = await processPdfClientCore({ toolId, files, options });
+  const layout = (options.layout || "none") as LayoutTemplate;
+  const format = (options.format || "original") as PageFormat;
+  if (layout !== "none" || format !== "original") {
+    const inputBytes = new Uint8Array(await result.blob.arrayBuffer());
+    const laidOut = await applyLayoutClient(inputBytes, {
+      layout,
+      format,
+      language: (options.language || "fr") as DocLanguage,
+      title: options.title || result.filename.replace(/\.pdf$/i, ""),
+    });
+    return { ...result, blob: toPdfBlob(laidOut), pages: (await PDFDocument.load(laidOut)).getPageCount() };
+  }
+  return result;
+}
+
+async function processPdfClientCore(opts: {
+  toolId: string;
+  files: File[];
+  options: Record<string, any>;
+}): Promise<{ blob: Blob; filename: string; pages?: number; note?: string }> {
+  const { toolId, files, options } = opts;
+  const first = files[0];
+  if (!first) throw new Error("Aucun fichier fourni.");
+
   if (toolId === "merge") {
     if (files.length < 2) throw new Error("Sélectionnez au moins deux PDF à fusionner.");
     const merged = await PDFDocument.create();
@@ -77,7 +199,7 @@ export async function processPdfClient(opts: {
     return { blob: toPdfBlob(bytes), filename: "extrait.pdf", pages: out.getPageCount() };
   }
 
-  if (toolId === "rotate" || toolId === "selective-rotate") {
+  if (toolId === "rotate") {
     const src = await PDFDocument.load(await fileToBytes(first));
     const angle = Number(options.angle || 90);
     const max = src.getPageCount();
@@ -87,7 +209,7 @@ export async function processPdfClient(opts: {
       if (selectedSet.has(idx + 1)) page.setRotation(degrees(((page.getRotation().angle || 0) + angle) % 360));
     });
     const bytes = await src.save();
-    return { blob: toPdfBlob(bytes), filename: toolId === "rotate" ? "rotation.pdf" : "rotation-selective.pdf", pages: max };
+    return { blob: toPdfBlob(bytes), filename: "rotation.pdf", pages: max };
   }
 
   if (toolId === "delete-pages") {

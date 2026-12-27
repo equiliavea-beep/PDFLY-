@@ -16,15 +16,7 @@ export type ToolId =
   | "numbering"
   | "organize"
   | "protect"
-  | "sign"
-  | "layout"
-  | "image-watermark"
-  | "selective-rotate"
-  | "advanced-format"
-  | "multi-signature"
-  | "encadrement"
-  | "compare"
-  | "workflow";
+  | "sign";
 
 export type ToolOptionField =
   | "ranges"
@@ -34,20 +26,7 @@ export type ToolOptionField =
   | "numberingStart"
   | "pageOrder"
   | "signPage"
-  | "signImage"
-  | "pageFormat"
-  | "layoutType"
-  | "borderColor"
-  | "borderWidth"
-  | "margin"
-  | "margins"
-  | "columns"
-  | "lineHeight"
-  | "signPages"
-  | "signImages"
-  | "imagePath"
-  | "steps"
-  | "conditions";
+  | "signImage";
 
 export interface ToolDefinition {
   id: ToolId;
@@ -214,116 +193,6 @@ export const TOOLS: ToolDefinition[] = [
     optionFields: ["signPage", "signImage"],
     outputName: "signe.pdf",
     note: "Signature visuelle (image PNG apposée sur le document). Ce n'est pas une signature électronique certifiée avec certificat.",
-  },
-  /* --- OUTILS AJOUTÉS POUR PORTER À 20 OUTILS TOTAUX --- */
-
-  /* Starter tools (add 3 new) */
-  {
-    id: "layout",
-    name: "Mise en page",
-    description: "Choisissez un format de page et une mise en page pour votre document.",
-    category: "Éditer",
-    plan: "starter",
-    implemented: false,
-    input: "single",
-    accept: ["application/pdf"],
-    optionFields: ["pageFormat", "layoutType"],
-    outputName: "mise-en-page.pdf",
-    note: "En développement — mise en page en cours de réalisation.",
-  },
-  {
-    id: "image-watermark",
-    name: "Filigrane image",
-    description: "Ajoutez une image en filigrane sur chaque page du PDF.",
-    category: "Éditer",
-    plan: "starter",
-    implemented: false,
-    input: "single",
-    accept: ["application/pdf"],
-    optionFields: ["imagePath", "watermarkOpacity"],
-    outputName: "watermark-image.pdf",
-    note: "En développement — filigrane image en cours de réalisation.",
-  },
-  {
-    id: "selective-rotate",
-    name: "Rotation sélective",
-    description: "Faites pivoter des pages spécifiques de 90°, 180° ou 270°.",
-    category: "Organiser",
-    plan: "starter",
-    implemented: true,
-    input: "single",
-    accept: ["application/pdf"],
-    optionFields: ["ranges", "angle"],
-    outputName: "rotation-selective.pdf",
-  },
-
-  /* Pro tools (add 3 new) */
-  {
-    id: "advanced-format",
-    name: "Formatage avancé",
-    description: "Personnalisez les marges, colonnes et interlignage de votre PDF.",
-    category: "Sécuriser",
-    plan: "pro",
-    implemented: false,
-    input: "single",
-    accept: ["application/pdf"],
-    optionFields: ["margins", "columns", "lineHeight"],
-    outputName: "formatage-avance.pdf",
-    note: "En développement — formatage avancé en cours de réalisation.",
-  },
-  {
-    id: "multi-signature",
-    name: "Signature multiple",
-    description: "Apposez plusieurs signatures PNG sur différentes pages d'un même document.",
-    category: "Éditer",
-    plan: "pro",
-    implemented: false,
-    input: "single",
-    accept: ["application/pdf"],
-    optionFields: ["signPages", "signImages"],
-    outputName: "multi-signature.pdf",
-    note: "En développement — signature multiple en cours de réalisation.",
-  },
-  {
-    id: "encadrement",
-    name: "Encadrement PDF",
-    description: "Ajoutez une bordure décorative autour de chaque page.",
-    category: "Sécuriser",
-    plan: "pro",
-    implemented: false,
-    input: "single",
-    accept: ["application/pdf"],
-    optionFields: ["borderColor", "borderWidth", "margin"],
-    outputName: "encadrement.pdf",
-    note: "En développement — encadrement en cours de réalisation.",
-  },
-
-  /* Tools en développement (2 new) */
-  {
-    id: "compare",
-    name: "Comparer PDF",
-    description: "Identifiez les différences entre deux documents téléchargés.",
-    category: "Convertir",
-    plan: "pro",
-    implemented: false,
-    input: "multiple",
-    accept: ["application/pdf"],
-    optionFields: [],
-    outputName: "différence.pdf",
-    note: "En développement — comparaison en cours de réalisation",
-  },
-  {
-    id: "workflow",
-    name: "Workflow PDF",
-    description: "Automatisez une série d'opérations sur vos documents.",
-    category: "Organiser",
-    plan: "pro",
-    implemented: false,
-    input: "multiple",
-    accept: ["application/pdf"],
-    optionFields: ["steps", "conditions"],
-    outputName: "workflow.pdf",
-    note: "Planifiée pour une future version",
   },
 ];
 

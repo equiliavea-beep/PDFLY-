@@ -757,7 +757,7 @@ const handleDeleteDoc = async () => {
             <Card>
               <CardHeader>
                 <CardTitle>2. Options de l'outil</CardTitle>
-                <CardDescription>Ces réglages sont appliqués par le moteur PDF côté serveur.</CardDescription>
+                <CardDescription>Ces réglages sont appliqués lors du traitement de votre document.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
                 {tool.optionFields.length === 0 && tool.id !== "sign" ? (
@@ -925,52 +925,6 @@ const handleDeleteDoc = async () => {
                   </div>
                 ) : null}
 
-                
-                {tool.optionFields.includes("pageFormat" as any) ? (
-                  <div>
-                    <Label htmlFor="opt-page-format">Format de page</Label>
-                    <Select id="opt-page-format" value={(options as any).pageFormat || "A4"} onChange={(e)=>setOptions((o:any)=>({...o,pageFormat:e.target.value}))} disabled={busy}>
-                      <option value="A4">A4</option>
-                      <option value="A5">A5</option>
-                      <option value="A3">A3</option>
-                      <option value="original">Original</option>
-                    </Select>
-                  </div>
-                ) : null}
-
-                {tool.optionFields.includes("layoutType" as any) ? (
-                  <div>
-                    <Label htmlFor="opt-layout-type">Type de mise en page</Label>
-                    <Select id="opt-layout-type" value={(options as any).layoutType || "classique"} onChange={(e)=>setOptions((o:any)=>({...o,layoutType:e.target.value}))} disabled={busy}>
-                      <option value="classique">Classique</option>
-                      <option value="editorial">Editorial</option>
-                      <option value="minimal">Minimal</option>
-                      <option value="corporate">Corporate</option>
-                    </Select>
-                  </div>
-                ) : null}
-
-                {tool.optionFields.includes("borderWidth" as any) ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <Label htmlFor="opt-border-width">?paisseur bordure (pt)</Label>
-                      <Input id="opt-border-width" type="number" min={0.5} max={10} step={0.5} value={(options as any).borderWidth ?? 2} onChange={(e)=>setOptions((o:any)=>({...o,borderWidth:Number(e.target.value)}))} disabled={busy} />
-                    </div>
-                    <div>
-                      <Label htmlFor="opt-margin">Marge (pt)</Label>
-                      <Input id="opt-margin" type="number" min={5} max={72} step={1} value={(options as any).margin ?? 24} onChange={(e)=>setOptions((o:any)=>({...o,margin:Number(e.target.value)}))} disabled={busy} />
-                    </div>
-                  </div>
-                ) : null}
-
-                {tool.optionFields.includes("imagePath" as any) ? (
-                  <Alert variant="info">Ajoutez le PDF ? traiter puis une image (PNG/JPG) comme filigrane. L?image sera appliqu?e au centre des pages.</Alert>
-                ) : null}
-
-                {tool.optionFields.includes("steps" as any) ? (
-                  <Alert variant="warning">Workflow est planifi? (bient?t disponible). Aucune ex?cution automatique n?est lanc?e pour le moment.</Alert>
-                ) : null}
-
 {/* Mise en page / couverture */}
                 <details className="rounded-lg border border-border px-4 py-3" open={options.layout !== "none" || options.format !== "original" || Boolean(options.title)}>
                   <summary className="cursor-pointer text-sm font-medium">Mise en page, format & couverture (facultatif)</summary>
@@ -1043,7 +997,7 @@ const handleDeleteDoc = async () => {
                 <CardDescription>
                   {progress.active
                     ? progress.step
-                    : "Vos fichiers sont téléversés dans votre espace privé puis traités côté serveur."}
+                    : "Vos fichiers sont traités localement dans votre navigateur, puis le résultat est prêt à télécharger."}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
