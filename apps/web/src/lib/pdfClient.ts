@@ -24,6 +24,10 @@ function parseRanges(input: string, maxPage: number): number[] {
   return Array.from(pages).sort((a, b) => a - b);
 }
 
+function toPdfBlob(bytes: Uint8Array): Blob {
+  return new Blob([bytes as unknown as BlobPart], { type: "application/pdf" });
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -57,7 +61,7 @@ export async function processPdfClient(opts: {
       copied.forEach((p) => merged.addPage(p));
     }
     const bytes = await merged.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "fusion.pdf", pages: merged.getPageCount() };
+    return { blob: toPdfBlob(bytes), filename: "fusion.pdf", pages: merged.getPageCount() };
   }
 
   if (toolId === "split") {
@@ -70,7 +74,7 @@ export async function processPdfClient(opts: {
     const copied = await out.copyPages(src, pages.map((p) => p - 1));
     copied.forEach((p) => out.addPage(p));
     const bytes = await out.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "extrait.pdf", pages: out.getPageCount() };
+    return { blob: toPdfBlob(bytes), filename: "extrait.pdf", pages: out.getPageCount() };
   }
 
   if (toolId === "rotate" || toolId === "selective-rotate") {
@@ -83,7 +87,7 @@ export async function processPdfClient(opts: {
       if (selectedSet.has(idx + 1)) page.setRotation(degrees(((page.getRotation().angle || 0) + angle) % 360));
     });
     const bytes = await src.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: toolId === "rotate" ? "rotation.pdf" : "rotation-selective.pdf", pages: max };
+    return { blob: toPdfBlob(bytes), filename: toolId === "rotate" ? "rotation.pdf" : "rotation-selective.pdf", pages: max };
   }
 
   if (toolId === "delete-pages") {
@@ -97,7 +101,7 @@ export async function processPdfClient(opts: {
     const copied = await out.copyPages(src, keep.map((p) => p - 1));
     copied.forEach((p) => out.addPage(p));
     const bytes = await out.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "sans-pages.pdf", pages: out.getPageCount() };
+    return { blob: toPdfBlob(bytes), filename: "sans-pages.pdf", pages: out.getPageCount() };
   }
 
   if (toolId === "images-to-pdf") {
@@ -111,7 +115,7 @@ export async function processPdfClient(opts: {
       page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
     }
     const out = await pdf.save();
-    return { blob: new Blob([out], { type: "application/pdf" }), filename: "images.pdf", pages: pdf.getPageCount() };
+    return { blob: toPdfBlob(out), filename: "images.pdf", pages: pdf.getPageCount() };
   }
 
   if (toolId === "compress") {
@@ -122,7 +126,7 @@ export async function processPdfClient(opts: {
     const note = saved > 0
       ? `Compression appliquée : -${((saved / original) * 100).toFixed(1)}% (${(original/1024/1024).toFixed(2)} Mo → ${(bytes.byteLength/1024/1024).toFixed(2)} Mo).`
       : "Fichier déjà optimisé : le moteur a réécrit la structure, mais la taille n'a pas diminué davantage.";
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "compresse.pdf", pages: src.getPageCount(), note };
+    return { blob: toPdfBlob(bytes), filename: "compresse.pdf", pages: src.getPageCount(), note };
   }
 
   if (toolId === "watermark") {
@@ -146,7 +150,7 @@ export async function processPdfClient(opts: {
       });
     }
     const bytes = await src.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "filigrane.pdf", pages: pages.length };
+    return { blob: toPdfBlob(bytes), filename: "filigrane.pdf", pages: pages.length };
   }
 
   if (toolId === "numbering") {
@@ -162,7 +166,7 @@ export async function processPdfClient(opts: {
       page.drawText(label, { x: (width - textWidth) / 2, y: 20, size, font, color: rgb(0.35, 0.35, 0.35) });
     });
     const bytes = await src.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "numerote.pdf", pages: pages.length };
+    return { blob: toPdfBlob(bytes), filename: "numerote.pdf", pages: pages.length };
   }
 
   if (toolId === "organize") {
@@ -182,7 +186,7 @@ export async function processPdfClient(opts: {
     const copied = await out.copyPages(src, finalOrder.map((p) => p - 1));
     copied.forEach((p) => out.addPage(p));
     const bytes = await out.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "organise.pdf", pages: out.getPageCount() };
+    return { blob: toPdfBlob(bytes), filename: "organise.pdf", pages: out.getPageCount() };
   }
 
   if (toolId === "sign") {
@@ -202,7 +206,7 @@ export async function processPdfClient(opts: {
     const y = height * Math.min(1, Math.max(0, Number(options.signY ?? 0.08)));
     page.drawImage(sig, { x: Math.min(x, width - sigWidth), y: Math.min(y, height - sigHeight), width: sigWidth, height: sigHeight });
     const bytes = await src.save();
-    return { blob: new Blob([bytes], { type: "application/pdf" }), filename: "signe.pdf", pages: src.getPageCount(), note: "Signature visuelle appliquée (non certifiée)." };
+    return { blob: toPdfBlob(bytes), filename: "signe.pdf", pages: src.getPageCount(), note: "Signature visuelle appliquée (non certifiée)." };
   }
 
   throw new Error("Cet outil n'est pas encore disponible en mode local. Il sera activé dès que son moteur sera prêt.");

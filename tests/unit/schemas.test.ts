@@ -176,10 +176,21 @@ describe("templates et administration", () => {
 });
 
 describe("cohérence du catalogue d'outils", () => {
-  it("contient 12 outils dont 2 non implémentés, avec des options déclarées", () => {
-    expect(TOOLS).toHaveLength(12);
+  it("contient 20 outils dont 9 non implémentés, avec des options déclarées", () => {
+    expect(TOOLS).toHaveLength(20);
     const notImplemented = TOOLS.filter((t) => !t.implemented).map((t) => t.id).sort();
-    expect(notImplemented).toEqual(["pdf-to-images", "protect"]);
+    expect(notImplemented).toEqual([
+      "advanced-format",
+      "compare",
+      "encadrement",
+      "image-watermark",
+      "layout",
+      "multi-signature",
+      "pdf-to-images",
+      "protect",
+      "workflow",
+    ]);
+    expect(TOOLS.find((t) => t.id === "selective-rotate")!.implemented).toBe(true);
     expect(new Set(TOOLS.map((t) => t.id)).size).toBe(TOOLS.length);
     const sign = TOOLS.find((t) => t.id === "sign")!;
     expect(sign.optionFields).toContain("signImage");

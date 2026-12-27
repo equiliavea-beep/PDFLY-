@@ -16,7 +16,15 @@ export type ToolId =
   | "numbering"
   | "organize"
   | "protect"
-  | "sign";
+  | "sign"
+  | "layout"
+  | "image-watermark"
+  | "selective-rotate"
+  | "advanced-format"
+  | "multi-signature"
+  | "encadrement"
+  | "compare"
+  | "workflow";
 
 export type ToolOptionField =
   | "ranges"
@@ -26,7 +34,20 @@ export type ToolOptionField =
   | "numberingStart"
   | "pageOrder"
   | "signPage"
-  | "signImage";
+  | "signImage"
+  | "pageFormat"
+  | "layoutType"
+  | "borderColor"
+  | "borderWidth"
+  | "margin"
+  | "margins"
+  | "columns"
+  | "lineHeight"
+  | "signPages"
+  | "signImages"
+  | "imagePath"
+  | "steps"
+  | "conditions";
 
 export interface ToolDefinition {
   id: ToolId;
@@ -203,11 +224,12 @@ export const TOOLS: ToolDefinition[] = [
     description: "Choisissez un format de page et une mise en page pour votre document.",
     category: "Éditer",
     plan: "starter",
-    implemented: true,
+    implemented: false,
     input: "single",
     accept: ["application/pdf"],
     optionFields: ["pageFormat", "layoutType"],
     outputName: "mise-en-page.pdf",
+    note: "En développement — mise en page en cours de réalisation.",
   },
   {
     id: "image-watermark",
@@ -215,11 +237,12 @@ export const TOOLS: ToolDefinition[] = [
     description: "Ajoutez une image en filigrane sur chaque page du PDF.",
     category: "Éditer",
     plan: "starter",
-    implemented: true,
+    implemented: false,
     input: "single",
     accept: ["application/pdf"],
     optionFields: ["imagePath", "watermarkOpacity"],
     outputName: "watermark-image.pdf",
+    note: "En développement — filigrane image en cours de réalisation.",
   },
   {
     id: "selective-rotate",
@@ -241,11 +264,12 @@ export const TOOLS: ToolDefinition[] = [
     description: "Personnalisez les marges, colonnes et interlignage de votre PDF.",
     category: "Sécuriser",
     plan: "pro",
-    implemented: true,
+    implemented: false,
     input: "single",
     accept: ["application/pdf"],
     optionFields: ["margins", "columns", "lineHeight"],
     outputName: "formatage-avance.pdf",
+    note: "En développement — formatage avancé en cours de réalisation.",
   },
   {
     id: "multi-signature",
@@ -253,12 +277,12 @@ export const TOOLS: ToolDefinition[] = [
     description: "Apposez plusieurs signatures PNG sur différentes pages d'un même document.",
     category: "Éditer",
     plan: "pro",
-    implemented: true,
+    implemented: false,
     input: "single",
     accept: ["application/pdf"],
     optionFields: ["signPages", "signImages"],
     outputName: "multi-signature.pdf",
-    note: "Chaque signature est positionnée indépendamment. Non certifiée.",
+    note: "En développement — signature multiple en cours de réalisation.",
   },
   {
     id: "encadrement",
@@ -266,11 +290,12 @@ export const TOOLS: ToolDefinition[] = [
     description: "Ajoutez une bordure décorative autour de chaque page.",
     category: "Sécuriser",
     plan: "pro",
-    implemented: true,
+    implemented: false,
     input: "single",
     accept: ["application/pdf"],
     optionFields: ["borderColor", "borderWidth", "margin"],
     outputName: "encadrement.pdf",
+    note: "En développement — encadrement en cours de réalisation.",
   },
 
   /* Tools en développement (2 new) */
@@ -292,7 +317,7 @@ export const TOOLS: ToolDefinition[] = [
     name: "Workflow PDF",
     description: "Automatisez une série d'opérations sur vos documents.",
     category: "Organiser",
-    plan: "coming-soon",
+    plan: "pro",
     implemented: false,
     input: "multiple",
     accept: ["application/pdf"],
