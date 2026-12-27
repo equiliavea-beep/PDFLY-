@@ -1,0 +1,103 @@
+name: E2E (stack complète)
+
+# Déclenchement manuel uniquement : démarre PostgreSQL, l'API (file inline, stockage local)
+# et le frontend Vite, puis exécute les tests Playwright.
+# Ce workflow n'a pas pu être exécuté dans l'environnement de développement initial
+# (pas de Docker/PostgreSQL disponible) : à valider lors du premier lancement CI.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  playwright:
+    name: Playwright (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pdfly
+          POSTGRES_PASSWORD: pdfly
+          POSTGRES_DB: pdfly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pdfly -d pdfly"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      API_PORT: "4000"
+      API_PUBLIC_URL: http://localhost:5173
+      FRONTEND_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173
+      DATABASE_URL: postgresql://pdfly:pdfly@localhost:5432/pdfly?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-0123456789abcdef0123456789abcdef
+      JWT_REFRESH_SECRET: ci-refresh-secret-0123456789abcdef0123456789abcdef
+      MAIL_DRIVER: console
+      AUTH_EXPOSE_DEV_CODES: "true"
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: .storage-ci
+      STORAGE_SIGNING_SECRET: ci-storage-signing-secret-0123456789
+      QUEUE_DRIVER: inline
+      REDIS_URL: ""
+      SASPAY_API_KEY: ""
+      SASPAY_WEBHOOK_SECRET: ""
+      E2E_BASE_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Générer Prisma et compiler
+        run: |
+          npx prisma generate
+          npm run build:packages
+          npm run build:api
+          npm run build:web
+
+      - name: Appliquer les migrations
+        run: npx prisma migrate deploy
+
+      - name: Installer Chromium pour Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Démarrer l'API et le frontend
+        run: |
+          node apps/api/dist/main.js > api.log 2>&1 &
+          npx vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 5173 > web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:4000/api/v1/health > /dev/null && curl -fsS http://localhost:5173/ > /dev/null; then
+              echo "Stack prête"; exit 0
+            fi
+            sleep 2
+          done
+          echo "La stack n'a pas démarré à temps"; cat api.log; cat web.log; exit 1
+
+      - name: Tests Playwright
+        run: npx playwright test --config tests/e2e/playwright.config.ts
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: |
+          echo "=== API ==="; cat api.log || true
+          echo "=== WEB ==="; cat web.log || true
+
+      - name: Rapports Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,19 @@
+{
+  "name": "@pdfly/pdf-engine",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@pdfly/shared": "1.0.0",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.7.284"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -105,3 +105,112 @@ export default function AdminActivity() {
     </div>
   );
 }
+#>
+
+Write-Host "=== PDFly SmartFlow - Configuration Git Automatisée ===" -ForegroundColor Cyan
+Write-Host ""
+
+# 1. Vérifier/initialiser Git
+Write-Host "1. Initialisation Git..." -ForegroundColor Yellow
+if (-not (Test-Path .\.git)) {
+    git init
+    Write-Host "   ✅ Git initialisé" -ForegroundColor Green
+} else {
+    Write-Host "   ✅ Git déjà présent" -ForegroundColor Green
+}
+
+Write-Host ""
+
+# 2. Configurer l'utilisateur Git
+Write-Host "2. Configuration identité Git..." -ForegroundColor Yellow
+git config user "PDFlyDeveloper"
+git config user.email "dev@pdfly.smartflow.pro"
+Write-Host "   ✅ Identité définie" -ForegroundColor Green
+
+Write-Host ""
+
+# 3. Définir la branche par défaut
+Write-Host "3. Branche par défaut..." -ForegroundColor Yellow
+git branch -m main
+Write-Host "   ✅ Branche sur 'main'" -ForegroundColor Green
+
+Write-Host ""
+
+# 4. Configurer le remote GitHub
+Write-Host "4. Remote GitHub..." -ForegroundColor Yellow
+$remoteExists = git remote | Where-Object { $_ -eq "origin" }
+if ($remoteExists) {
+    git remote set-url origin https://github.com/equiliavea-beep/PDFLY-.git
+    Write-Host "   ✅ Remote mis à jour" -ForegroundColor Green
+} else {
+    git remote add origin https://github.com/equiliavea-beep/PDFLY-.git
+    Write-Host "   ✅ Remote ajouté" -ForegroundColor Green
+}
+
+Write-Host ""
+
+# 5. Vérifier le .gitignore
+Write-Host "5. Fichier .gitignore..." -ForegroundColor Yellow
+if (Test-Path .\ .gitignore) {
+    Write-Host "   ✅ .gitignore présent" -ForegroundColor Green
+    # Vérifier les exclusions critiques
+    $content = Get-Content .\ .gitignore -Raw
+    $critical = @("node_modules/", "dist/", ".env")
+    foreach ($c in $critical) {
+        if ($content -match [regex]::Escape($c)) {
+            Write-Host "   ✅ Exclusion: $c" -ForegroundColor Green
+        }
+    }
+} else {
+    Write-Host "   ⚠️ .gitignore manquant - création automatique" -ForegroundColor Yellow
+    @"
+# Dependencies & builds
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Secrets — ne jamais committer
+.env
+.env.*
+!.env.example
+
+# Runtime data
+.storage/
+logs/
+*.log
+playwright-report/
+test-results/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+"@ | Set-Content .\ .gitignore -Encoding utf8
+    Write-Host "   ✅ .gitignore créé" -ForegroundColor Green
+}
+
+Write-Host ""
+
+# 6. Test final
+Write-Host "6. Vérification finale..." -ForegroundColor Yellow
+$status = git status --short
+if ($status -eq $null -or $status -eq "") {
+    Write-Host "   ✅ Dépôt propre et configuré" -ForegroundColor Green
+} else {
+    Write-Host "   ⚠️ Fichiers en attente:" -ForegroundColor Yellow
+    $status | ForEach-Object { Write-Host "   $_" -ForegroundColor Yellow }
+}
+
+Write-Host ""
+Write-Host "=== Configuration Git terminée ===" -ForegroundColor Cyan
+Write-Host "Prochaines étapes :"
+Write-Host "1. Exécutez: git add ."
+Write-Host "2. Exécutez: git commit -m 'feat: PDFly SmartFlow Premium base'"
+Write-Host "3. Exécutez: git push -u origin main"
+Write-Host ""
+Write-Host "Puis visiter: https://github.com/equiliavea-beep/PDFLY-"

@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Palette Goodnotes : canvas blanc, CTA #57d2ee, liens inline #0299e0, bordures fines, aucun ombrage. */
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 191 82% 64%;
+    --primary-foreground: 222 47% 10%;
+    --secondary: 210 40% 97%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 97%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 191 82% 96%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 78% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 16% 90%;
+    --input: 220 16% 86%;
+    --ring: 191 82% 50%;
+    --link: 199 98% 44%;
+    --success: 152 62% 36%;
+    --warning: 32 92% 44%;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: -0.03em;
+  }
+
+  ::selection {
+    background: #bdeef8;
+    color: #0b1220;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply mx-auto w-full max-w-page px-5 sm:px-8;
+  }
+
+  .link-inline {
+    @apply text-link underline-offset-4 hover:underline;
+  }
+
+  .surface {
+    @apply rounded-lg border border-border bg-card;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-foreground;
+  }
+
+  .field-input {
+    @apply flex h-11 w-full rounded-lg border border-input bg-white px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-xs font-medium text-destructive;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-md border border-border bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .animate-fade-in {
+    animation: fade-in 200ms ease-out both;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

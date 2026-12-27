@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../node_modules/@pdfly/pdf-engine",
+    "rootDir": "src",
+    "declaration": true
+  },
+  "include": ["src"]
+}
