@@ -435,7 +435,27 @@ export default function ToolWorkspacePage() {
       };
       (window as any).__pdflyLastBlob = { blob: result.blob, filename: result.filename };
       setDoc(localDoc);
-      toast.success("Traitement termin?. Votre document est pr?t.");
+      toast.success("Traitement terminé. Votre document est prêt.");
+      // Enregistrement best-effort dans l'historique (si connecté)
+      try {
+        const { getAccessToken } = await import("@/lib/api");
+        if (getAccessToken()) {
+          await api.post("/documents", {
+            originalName: localDoc.originalName,
+            toolId: tool.id,
+            operation: tool.name,
+            status: "completed",
+            inputs: { files: orderedFiles.map((f) => f.name) },
+            fileSize: result.blob.size,
+            fileType: "application/pdf",
+            resultSize: result.blob.size,
+            resultPages: result.pages ?? null,
+            options: payloadOptions ?? {},
+            note: localDoc.note,
+          });
+          void historyQuery.refetch();
+        }
+      } catch { /* historique non bloquant */ }
     } catch (error) {
       if (error instanceof ApiError) {
         setSubmitError(error.message);
@@ -1177,7 +1197,15 @@ const handleDeleteDoc = async () => {
                     ) : null}
                   </>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Chargement de vos droits…</p>
+                  <div className="mt-3 space-y-3">
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">Traitements ce mois</span>
+                    <span className="font-semibold">— / 20</span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted-foreground">Connectez-vous pour suivre votre quota.</p>
+                </div>
+              </div>
                 )}
               </CardContent>
             </Card>

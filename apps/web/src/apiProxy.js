@@ -239,15 +239,28 @@ export default {
       return json({ ok: true });
     }
 
-    // POST /resource (create) - templates/notifications only (documents need storage backend)
+    // POST /resource (create)
     if (!id && request.method === "POST") {
-      if (resource === "documents") return notConfigured("La création de document serveur nécessite le stockage backend. Utilisez les outils PDF locaux.");
       let body;
       try { body = await request.json(); } catch { return json({ code: "INVALID_JSON", message: "Corps JSON invalide." }, 400); }
       // Map camelCase keys used by frontend to snake_case columns when needed
       const mapped = { ...body };
-      if (mapped.toolId && !mapped.tool_id) { mapped.tool_id = mapped.toolId; delete mapped.toolId; }
-      if (mapped.userId && !mapped.user_id) { mapped.user_id = mapped.userId; delete mapped.userId; }
+      const mapPairs = [
+        ["toolId","tool_id"],["userId","user_id"],["originalName","original_name"],["fileSize","file_size"],["fileType","file_type"],
+        ["resultSize","result_size"],["resultPages","result_pages"],["docLanguage","doc_language"],["pageFormat","page_format"],
+        ["layoutTemplate","layout_template"],["errorMessage","error_message"],["resultKey","result_key"],["createdAt","created_at"],["completedAt","completed_at"],
+      ];
+      for (const [camel, snake] of mapPairs) { if (mapped[camel] !== undefined && mapped[snake] === undefined) { mapped[snake] = mapped[camel]; delete mapped[camel]; } }
+      // Defaults pour pdf_documents
+      if (resource === "documents") {
+        if (mapped.inputs === undefined) mapped.inputs = {};
+        if (mapped.options === undefined) mapped.options = {};
+        if (mapped.status === undefined) mapped.status = "completed";
+        if (mapped.operation === undefined) mapped.operation = mapped.tool_id || "tool";
+        if (mapped.original_name === undefined) mapped.original_name = "document";
+        if (mapped.file_size === undefined) mapped.file_size = 0;
+        if (mapped.file_type === undefined) mapped.file_type = "application/pdf";
+      }
       const r = await supabase(`/rest/v1/${table}`, { method: "POST", token, body: mapped, prefer: "return=representation" });
       if (r.status >= 400) return json(r.data || { message: "Erreur Supabase" }, r.status);
       const item = Array.isArray(r.data) ? r.data[0] : r.data;
