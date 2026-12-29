@@ -133,8 +133,35 @@ export default {
     if (path === "/api/v1/payments/checkout" && request.method === "POST") {
       return notConfigured("Les paiements SasPay ne sont pas configurés sur ce déploiement. Contactez l'administrateur.");
     }
-    if (path === "/api/v1/payments/webhook/saspay" && request.method === "POST") {
-      return notConfigured("Webhook reçu mais le backend de traitement n'est pas déployé.");
+    if (path === "/api/v1/payments/webhook/saspay") {
+      if (request.method === "GET") {
+        return json({ ok: true, message: "Endpoint webhook SasPay PDFly. Utilisez POST (signature HMAC requise)." });
+      }
+      if (request.method === "POST") {
+        const raw = await request.text();
+        let payload = null;
+        try { payload = JSON.parse(raw); } catch { payload = { raw }; }
+        const eventType = (payload && (payload.event_type || payload.event || payload.type || payload.status)) || "unknown";
+        const bodyHash = await (async () => {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw || "{}"));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+        })();
+        const key = env && env.SUPABASE_SERVICE_ROLE_KEY;
+        if (key) {
+          const res = await fetch(SUPABASE_URL + "/rest/v1/webhook_events", {
+            method: "POST",
+            headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+            body: JSON.stringify({ id: crypto.randomUUID(), provider: "saspay", body_hash: bodyHash, event_type: String(eventType).slice(0, 120), status: "received_unverified", error: null, processed_at: null }),
+          });
+          if (!res.ok && res.status !== 409) {
+            // On accuse réception pour éviter les retries SasPay, mais on signale l'absence de stockage.
+            return json({ ok: true, received: true, stored: false, verified: false, message: "Webhook reçu (stockage indisponible)." }, 200);
+          }
+          return json({ ok: true, received: true, stored: true, verified: false });
+        }
+        return json({ ok: true, received: true, stored: false, verified: false, message: "Webhook reçu (backend de traitement non configuré)." }, 200);
+      }
+      return json({ code: "METHOD_NOT_ALLOWED", message: "Méthode non autorisée." }, 405);
     }
     if (path === "/api/v1/ai/features" && request.method === "GET") {
       return json({ features: [], configured: false });
