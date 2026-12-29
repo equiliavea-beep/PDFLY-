@@ -1037,7 +1037,7 @@ const handleDeleteDoc = async () => {
                   <p className="text-xs text-muted-foreground">
                     {entitlements
                       ? `${entitlements.usage.operationsRemaining} traitement${entitlements.usage.operationsRemaining > 1 ? "s" : ""} restant${entitlements.usage.operationsRemaining > 1 ? "s" : ""} ce mois · ${plan.name}`
-                      : "Quota mensuel contrôlé côté serveur"}
+                      : "Traitement local dans votre navigateur"}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button variant="ghost" onClick={resetAll} disabled={busy}>
@@ -1120,7 +1120,7 @@ const handleDeleteDoc = async () => {
                     <>
                       {pollTimedOut ? (
                         <Alert variant="warning" title="Le traitement prend plus de temps que prévu">
-                          Le document est toujours en cours de traitement côté serveur. Vous recevrez une notification dès qu'il sera prêt ; vous pouvez aussi retrouver sa progression dans « Mes documents ».
+                          Le document est en cours de traitement. Restez sur cette page quelques instants.
                           <div className="mt-3">
                             <Button size="sm" variant="secondary" onClick={() => { pollCount.current = 0; setPollTimedOut(false); }}>Actualiser le statut</Button>
                           </div>
@@ -1301,9 +1301,9 @@ const handleDeleteDoc = async () => {
               </CardHeader>
               <CardContent>
                 <ol className="space-y-3 text-sm text-muted-foreground">
-                  <li className="flex gap-2.5"><span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[11px] font-bold text-foreground">1</span> Vos fichiers sont téléversés via un lien signé à durée limitée.</li>
-                  <li className="flex gap-2.5"><span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[11px] font-bold text-foreground">2</span> Le moteur PDF traite le document côté serveur, selon votre plan.</li>
-                  <li className="flex gap-2.5"><span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[11px] font-bold text-foreground">3</span> Le résultat est déposé dans votre stockage privé et téléchargeable via un lien signé.</li>
+                  <li className="flex gap-2.5"><span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[11px] font-bold text-foreground">1</span> Vos fichiers sont sélectionnés localement dans votre navigateur.</li>
+                  <li className="flex gap-2.5"><span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[11px] font-bold text-foreground">2</span> Le moteur PDF traite le document localement, sur votre appareil.</li>
+                  <li className="flex gap-2.5"><span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[11px] font-bold text-foreground">3</span> Le résultat est généré instantanément et prêt à être téléchargé.</li>
                 </ol>
                 <p className="mt-4 flex items-start gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
                   <Sparkles className="mt-0.5 size-3.5 shrink-0 text-link" />

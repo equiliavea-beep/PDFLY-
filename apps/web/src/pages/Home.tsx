@@ -40,7 +40,7 @@ const HOME_COPY: Record<Lang, Record<string, string>> = {
     toolsEyebrow: "Boîte à outils",
     toolsTitle: "Tout ce qu'il faut pour vos PDF. Rien de superflu.",
     toolsSubtitle:
-      "Des outils réels, exécutés côté serveur sur un moteur PDF robuste. Chaque traitement est tracé dans votre historique.",
+      "Des outils réels, exécutés localement dans votre navigateur pour un résultat immédiat. L'historique est disponible quand vous êtes connecté.",
     allTools: "Voir tous les outils",
     aiEyebrow: "PDFly AI",
     aiTitle: "Comprenez un document sans le lire en entier.",
