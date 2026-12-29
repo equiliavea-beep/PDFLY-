@@ -98,6 +98,7 @@ export default function AiPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [question, setQuestion] = useState("");
   const [targetLanguage, setTargetLanguage] = useState("en");
+  const [sourceText, setSourceText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [results, setResults] = useState<ResultEntry[]>([]);
@@ -140,13 +141,14 @@ export default function AiPage() {
 
   const runMutation = useMutation({
     mutationFn: async () => {
-      const input: { feature: AiFeature; documentIds: string[]; question?: string; targetLanguage?: string } = {
+      const input: { feature: AiFeature; documentIds: string[]; question?: string; targetLanguage?: string; text?: string } = {
         feature: featureId,
         documentIds: selectedIds,
       };
       if (featureId === "chat") input.question = question.trim();
       if (featureId === "translate") input.targetLanguage = targetLanguage;
-      return runAi(input);
+      if (sourceText.trim()) input.text = sourceText.trim();
+      return runAi(input as any);
     },
     onSuccess: (response: AiRunResponse) => {
       const entry: ResultEntry = {
@@ -188,12 +190,9 @@ export default function AiPage() {
   const validationErrors: string[] = [];
   if (!planLocked) {
     if (!configured) validationErrors.push("Le service PDFly AI n'est pas configuré sur cette instance.");
-    if (selectedIds.length < definition.documents.min || selectedIds.length > maxDocs) {
-      validationErrors.push(
-        definition.documents.min === maxDocs
-          ? `Sélectionnez exactement ${definition.documents.min} document${definition.documents.min > 1 ? "s" : ""} traité${definition.documents.min > 1 ? "s" : ""}.`
-          : `Sélectionnez entre ${definition.documents.min} et ${maxDocs} documents traités.`,
-      );
+    const hasText = sourceText.trim().length > 20;
+    if (!hasText && (selectedIds.length < definition.documents.min || selectedIds.length > maxDocs)) {
+      validationErrors.push("Collez le texte du document ci-dessous (ou sélectionnez un document traité).");
     }
     if (featureId === "chat" && question.trim().length < 2) validationErrors.push("Posez une question (2 caractères minimum).");
     if (featureId === "translate" && !targetLanguage) validationErrors.push("Choisissez la langue cible.");
@@ -364,13 +363,13 @@ export default function AiPage() {
                   <Card>
                     <CardHeader className="flex flex-row items-start justify-between gap-3">
                       <div>
-                        <CardTitle>1. Choisissez {definition.documents.min === 2 ? "deux documents" : "un document"}</CardTitle>
+                        <CardTitle>1. Document traité (optionnel)</CardTitle>
                         <CardDescription>
                           {definition.documents.min === 2
                             ? "Sélectionnez exactement deux documents traités (PDF) à comparer."
                             : maxDocs > 1
                               ? `Sélectionnez de 1 à ${maxDocs} documents traités (PDF).`
-                              : "Seuls les documents dont le traitement est terminé peuvent être analysés."}
+                              : "Si vous avez déjà traité un document sur PDFly, vous pouvez le sélectionner. Sinon, collez le texte à l'étape suivante."}
                         </CardDescription>
                       </div>
                       <Badge tone={selectedIds.length >= definition.documents.min ? "primary" : "outline"}>
@@ -437,6 +436,24 @@ export default function AiPage() {
                     </CardContent>
                   </Card>
 
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>2. Texte du document (recommandé)</CardTitle>
+                      <CardDescription>Collez ici le texte à analyser. C'est la façon la plus fiable d'utiliser PDFly AI sur ce déploiement.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Textarea
+                        id="ai-source-text"
+                        value={sourceText}
+                        onChange={(e) => setSourceText(e.target.value)}
+                        placeholder="Collez le texte du document ici…"
+                        rows={8}
+                        maxLength={60000}
+                      />
+                      <p className="mt-1.5 text-xs text-muted-foreground">{sourceText.trim().length.toLocaleString("fr-FR")}/60 000 caractères</p>
+                    </CardContent>
+                  </Card>
+
                   {/* Étape 2 : paramètres */}
                   {(featureId === "chat" || featureId === "translate") && (
                     <Card>
@@ -478,10 +495,8 @@ export default function AiPage() {
                   {/* Lancer */}
                   <Card>
                     <CardHeader>
-                      <CardTitle>{featureId === "chat" || featureId === "translate" ? "3." : "2."} Lancer l'analyse</CardTitle>
-                      <CardDescription>
-                        {definition.label} · {definition.credits} crédit par analyse · le texte est extrait côté serveur puis envoyé au fournisseur IA configuré.
-                      </CardDescription>
+                      <CardTitle>{featureId === "chat" || featureId === "translate" ? "4." : "3."} Lancer l'analyse</CardTitle>
+                      <CardDescription>{definition.label} · {definition.credits} crédit par analyse · le texte fourni est envoyé au fournisseur IA configuré.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {error ? (
