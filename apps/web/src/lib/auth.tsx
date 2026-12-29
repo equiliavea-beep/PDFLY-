@@ -72,6 +72,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    // Si Supabase redirige un lien email vers la racine du site (Site URL),
+    // on route les jetons vers /auth/callback qui sait finaliser la session.
+    if (
+      isSupabaseAuthEnabled &&
+      window.location.pathname !== "/auth/callback" &&
+      (window.location.hash.includes("access_token=") ||
+        window.location.hash.includes("error_description=") ||
+        new URLSearchParams(window.location.search).has("token_hash"))
+    ) {
+      window.location.replace(
+        `/auth/callback${window.location.search}${window.location.hash}`,
+      );
+      return;
+    }
     (async () => {
       try {
         if (isSupabaseAuthEnabled) {
