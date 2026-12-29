@@ -144,9 +144,11 @@ export interface MeResponse {
 }
 
 export interface RegisterResponse {
-  requiresVerification: true;
+  requiresVerification: boolean;
   email: string;
   devCode?: string;
+  /** Vrai si Supabase a ouvert la session immédiatement (confirmation email désactivée). */
+  autoConfirmed?: boolean;
 }
 
 export interface AuthSessionResponse {

@@ -23,6 +23,7 @@ const RegisterPage = lazy(() => import("@/pages/Auth").then((m) => ({ default: m
 const VerifyOtpPage = lazy(() => import("@/pages/Auth").then((m) => ({ default: m.VerifyOtpPage })));
 const ForgotPasswordPage = lazy(() => import("@/pages/Auth").then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("@/pages/Auth").then((m) => ({ default: m.ResetPasswordPage })));
+const AuthCallbackPage = lazy(() => import("@/pages/Auth").then((m) => ({ default: m.AuthCallbackPage })));
 
 const PaymentSuccessPage = lazy(() => import("@/pages/PaymentResult").then((m) => ({ default: m.PaymentSuccessPage })));
 const PaymentCancelPage = lazy(() => import("@/pages/PaymentResult").then((m) => ({ default: m.PaymentCancelPage })));
@@ -108,6 +109,7 @@ export default function App() {
           <Route path="verify-otp" element={<VerifyOtpPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="auth/callback" element={<AuthCallbackPage />} />
 
           {/* Paiement */}
           <Route path="payment/success" element={<PaymentSuccessPage />} />

@@ -7,6 +7,8 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { randomUUID } from "crypto";
+import { existsSync } from "fs";
+import { join, resolve } from "path";
 import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 import { resolveCorsOrigins, validateEnv } from "./config/env";
@@ -73,6 +75,21 @@ async function bootstrap(): Promise<void> {
   SwaggerModule.setup("api/docs", app, document, {
     swaggerOptions: { persistAuthorization: true },
   });
+
+  // Optionnel: servir le frontend buildé (déploiement single-origin).
+  const webDist = resolve(process.cwd(), process.env.WEB_DIST_DIR || "apps/web/dist");
+  if (existsSync(webDist)) {
+    app.useStaticAssets(webDist, { index: false });
+    const indexHtml = join(webDist, "index.html");
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const pth = req.originalUrl ?? req.url ?? "";
+      if (pth.startsWith("/api/")) return next();
+      if (req.method !== "GET" && req.method !== "HEAD") return next();
+      if (existsSync(indexHtml)) return res.sendFile(indexHtml);
+      return next();
+    });
+    logger.log(`Frontend statique servi depuis ${webDist}`);
+  }
 
   const port = Number(config.get("API_PORT") ?? env.API_PORT ?? 4000);
   await app.listen(port, "0.0.0.0");

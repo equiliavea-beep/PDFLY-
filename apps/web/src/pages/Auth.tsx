@@ -15,6 +15,7 @@ import {
 } from "@pdfly/shared";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { isSupabaseAuthEnabled } from "@/lib/supabaseAuth";
 import { Logo } from "@/components/layout";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
@@ -296,7 +297,16 @@ export function RegisterPage() {
     try {
       const payload: RegisterInput = { fullName: values.fullName, email: values.email, password: values.password };
       const result = await registerUser(payload);
-      toast.success("Compte créé. Vérifiez votre email pour recevoir le code.");
+      if (!result.requiresVerification) {
+        toast.success("Compte créé. Vous êtes connecté.");
+        navigate(next, { replace: true });
+        return;
+      }
+      if (isSupabaseAuthEnabled) {
+        toast.success("Compte créé. Vérifiez votre boîte email pour confirmer votre compte.");
+      } else {
+        toast.success("Compte créé. Vérifiez votre email pour recevoir le code.");
+      }
       navigate(`/verify-otp?email=${encodeURIComponent(result.email)}&next=${encodeURIComponent(next)}`, {
         state: { devCode: result.devCode },
       });
@@ -324,7 +334,16 @@ export function RegisterPage() {
           </div>
         </Field>
 
-        <Field label="Adresse email" htmlFor="register-email" error={form.formState.errors.email?.message} hint="Un code à 6 chiffres vous sera envoyé pour vérifier votre adresse.">
+        <Field
+          label="Adresse email"
+          htmlFor="register-email"
+          error={form.formState.errors.email?.message}
+          hint={
+            isSupabaseAuthEnabled
+              ? "Un email de confirmation vous sera envoyé pour activer votre compte."
+              : "Un code à 6 chiffres vous sera envoyé pour vérifier votre adresse."
+          }
+        >
           <div className="relative">
             <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input id="register-email" type="email" autoComplete="email" placeholder="vous@exemple.com" className="pl-10" {...form.register("email")} />
@@ -382,7 +401,7 @@ export function VerifyOtpPage() {
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { verifyOtp, user, loading } = useAuth();
+  const { verifyOtp, resendVerification, user, loading } = useAuth();
   const next = safeNext(params.get("next"));
   const state = (location.state ?? null) as { devCode?: string } | null;
   const [error, setError] = useState<string | null>(null);
@@ -427,8 +446,12 @@ export function VerifyOtpPage() {
     setError(null);
     setInfo(null);
     try {
-      await api.post("/auth/resend-otp", { email });
-      setInfo("Si un compte non vérifié existe pour cet email, un nouveau code vient d'être envoyé. Il expire dans 10 minutes.");
+      await resendVerification(email);
+      setInfo(
+        isSupabaseAuthEnabled
+          ? "Si un compte non confirmé existe pour cet email, un nouvel email de confirmation vient d'être envoyé. Pensez à vérifier vos courriers indésirables."
+          : "Si un compte non vérifié existe pour cet email, un nouveau code vient d'être envoyé. Il expire dans 10 minutes.",
+      );
       setCooldown(60);
     } catch (err) {
       setError(errorMessage(err, "Impossible d'envoyer un nouveau code."));
@@ -438,8 +461,20 @@ export function VerifyOtpPage() {
   };
 
   return (
-    <AuthShell title="Vérifiez votre email" subtitle="Saisissez le code à 6 chiffres que nous avons envoyé à votre adresse email. Le code expire au bout de 10 minutes.">
+    <AuthShell
+      title="Vérifiez votre email"
+      subtitle={
+        isSupabaseAuthEnabled
+          ? "Cliquez sur le lien de confirmation reçu par email. Si votre email contient aussi un code à 6 chiffres, saisissez-le ci-dessous."
+          : "Saisissez le code à 6 chiffres que nous avons envoyé à votre adresse email. Le code expire au bout de 10 minutes."
+      }
+    >
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        {isSupabaseAuthEnabled ? (
+          <Alert variant="info">
+            Un email de confirmation vient de vous être envoyé. Ouvrez-le et cliquez sur le lien pour activer votre compte.
+          </Alert>
+        ) : null}
         {state?.devCode ? (
           <Alert variant="info" title="Mode développement">
             Code de vérification (exposé uniquement car AUTH_EXPOSE_DEV_CODES=true) : <span className="font-mono text-base font-bold tracking-widest">{state.devCode}</span>
@@ -492,6 +527,7 @@ const resetFormSchema = z
 type ResetForm = z.infer<typeof resetFormSchema>;
 
 export function ForgotPasswordPage() {
+  const { requestPasswordReset } = useAuth();
   const [sent, setSent] = useState<{ sent: true; devResetUrl?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof forgotPasswordSchema>>({ resolver: zodResolver(forgotPasswordSchema), defaultValues: { email: "" } });
@@ -499,8 +535,13 @@ export function ForgotPasswordPage() {
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
     try {
-      const result = await api.post<{ sent: true; devResetUrl?: string }>("/auth/forgot-password", values);
-      setSent(result);
+      if (isSupabaseAuthEnabled) {
+        await requestPasswordReset(values.email);
+        setSent({ sent: true });
+      } else {
+        const result = await api.post<{ sent: true; devResetUrl?: string }>("/auth/forgot-password", values);
+        setSent(result);
+      }
     } catch (err) {
       setError(errorMessage(err, "Demande impossible pour le moment."));
     }
@@ -545,6 +586,7 @@ export function ForgotPasswordPage() {
 }
 
 export function ResetPasswordPage() {
+  const { updatePassword, logout } = useAuth();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const navigate = useNavigate();
@@ -557,7 +599,10 @@ export function ResetPasswordPage() {
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
     try {
-      await api.post("/auth/reset-password", { token, password: values.password });
+      await updatePassword(values.password);
+      if (isSupabaseAuthEnabled) {
+        await logout();
+      }
       toast.success("Mot de passe réinitialisé.");
       navigate("/login?reset=1", { replace: true });
     } catch (err) {
@@ -567,7 +612,7 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell title="Nouveau mot de passe" subtitle="Choisissez un nouveau mot de passe pour votre compte PDFly Flow. Vos autres sessions seront déconnectées.">
-      {!token ? (
+      {!token && !isSupabaseAuthEnabled ? (
         <div className="space-y-5">
           <Alert variant="warning" title="Lien incomplet">Ce lien de réinitialisation ne contient pas de jeton valide.</Alert>
           <Button className="w-full" asChild><Link to="/forgot-password">Demander un nouveau lien</Link></Button>
@@ -591,6 +636,55 @@ export function ResetPasswordPage() {
             {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <KeyRound />} Réinitialiser mon mot de passe
           </Button>
         </form>
+      )}
+    </AuthShell>
+  );
+}
+
+/* ---------------------- Confirmation email Supabase ---------------------- */
+
+export function AuthCallbackPage() {
+  const { completeSupabaseCallback } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const startedRef = useRef(false);
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const next = await completeSupabaseCallback();
+        if (!cancelled) {
+          toast.success("Email confirmé. Bienvenue sur PDFly Flow !");
+          navigate(next, { replace: true });
+        }
+      } catch (err) {
+        if (!cancelled) setError(errorMessage(err, "Lien de confirmation invalide ou expiré."));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [completeSupabaseCallback, navigate]);
+
+  return (
+    <AuthShell title="Confirmation de votre email" subtitle="Validation de votre lien de confirmation en cours…">
+      {error ? (
+        <div className="space-y-5">
+          <Alert variant="danger" title="Confirmation impossible">{error}</Alert>
+          <Button className="w-full" size="lg" asChild>
+            <Link to="/login">Aller à la connexion</Link>
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            <Link to="/verify-otp" className="link-inline font-medium">Renvoyer un email de confirmation</Link>
+          </p>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <Loader2 className="animate-spin" /> Connexion en cours…
+        </div>
       )}
     </AuthShell>
   );
