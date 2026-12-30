@@ -5,6 +5,7 @@
 
 const SITE_URL = "https://pdflysmartflow.pro";
 const SITE_NAME = "PDFly SmartFlow";
+const SITE_LOGO = "/og-image.png";
 
 const TOOLS = [
   {
@@ -340,9 +341,10 @@ function globalGraph() {
         name: SITE_NAME,
         alternateName: ["PDFly SmartFlow Premium", "PDFly Flow"],
         inLanguage: "fr",
-        description:
+description:
           "PDFly SmartFlow : SaaS d'outils PDF en ligne (fusion, division, compression, conversion, signature, analyse) avec PDFly AI et paiement SasPay.",
         publisher: { "@id": `${SITE_URL}/#organization` },
+        image: `${SITE_URL}/og-image.png`,
       },
       {
         "@type": "Organization",
