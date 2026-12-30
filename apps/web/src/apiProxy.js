@@ -3,6 +3,8 @@
 // - Proxy Supabase PostgREST pour documents/templates/notifications (RLS via token utilisateur).
 // - Réponses honnêtes pour les fonctions non configurées (paiements, AI, admin, stockage).
 
+import { getPrerenderPage, renderPrerenderedHtml } from "./seoPrerender.js";
+
 const SUPABASE_URL = "https://vicwagpmgjbxxwsdwwdz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_pn5l6dgKIyohzeZ-ocuTUw_5ZTsj0lV";
 
@@ -111,6 +113,27 @@ export default {
     }
 
     if (!path.startsWith("/api/v1/")) {
+      // Pages publiques : HTML prérendu (contenu réel + balises SEO + JSON-LD) pour les
+      // moteurs de recherche, les aperçus sociaux et le premier affichage.
+      const isAsset = path.startsWith("/assets/") || /\.[a-z0-9]+$/i.test(path);
+      if (!isAsset && !path.startsWith("/api/") && (request.method === "GET" || request.method === "HEAD")) {
+        try {
+          const page = getPrerenderPage(path);
+          const indexRes = await env.ASSETS.fetch(new Request(new URL("/index.html", url.origin).toString(), { method: "GET" }));
+          if (page && indexRes.ok) {
+            const template = await indexRes.text();
+            const html = renderPrerenderedHtml(template, page);
+            const headers = new Headers(indexRes.headers);
+            headers.set("Content-Type", "text/html; charset=utf-8");
+            headers.delete("Content-Length");
+            headers.delete("ETag");
+            headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+            return new Response(html, { status: page.status || 200, headers });
+          }
+        } catch (e) {
+          // En cas d'échec du prérendu, on sert l'application sans bloquer.
+        }
+      }
       return env.ASSETS.fetch(request);
     }
 

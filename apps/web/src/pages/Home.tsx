@@ -72,7 +72,7 @@ const HOME_COPY: Record<Lang, Record<string, string>> = {
     toolsEyebrow: "Toolbox",
     toolsTitle: "Everything your PDFs need. Nothing they don't.",
     toolsSubtitle:
-      "Real tools running server-side on a robust PDF engine. Every operation is tracked in your history.",
+      "Real tools running directly in your browser for an instant result. History is available when you are signed in.",
     allTools: "See all tools",
     aiEyebrow: "PDFly AI",
     aiTitle: "Understand a document without reading every page.",
@@ -109,7 +109,7 @@ const FAQ: Record<Lang, Array<{ q: string; a: string }>> = {
     },
     {
       q: "Mes fichiers sont-ils privés ?",
-      a: "Oui. Chaque fichier est stocké dans un espace privé, accessible uniquement par son propriétaire via des liens signés à durée limitée.",
+      a: "Oui. Les outils PDF s'exécutent directement dans votre navigateur : vos fichiers ne sont pas envoyés sur nos serveurs. PDFly AI n'analyse que le texte que vous fournissez, et votre historique reste lié à votre compte.",
     },
   ],
   en: [
@@ -127,7 +127,7 @@ const FAQ: Record<Lang, Array<{ q: string; a: string }>> = {
     },
     {
       q: "Are my files private?",
-      a: "Yes. Every file is stored in a private space, accessible only by its owner through time-limited signed links.",
+      a: "Yes. PDF tools run directly in your browser: your files are not sent to our servers. PDFly AI only analyzes the text you provide, and your history stays tied to your account.",
     },
   ],
 };

@@ -1,6 +1,7 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
+import { getTool } from "@pdfly/shared";
 import { useAuth } from "@/lib/auth";
 import { SiteLayout } from "@/components/layout";
 import { Button, Spinner } from "@/components/ui";
@@ -92,7 +93,26 @@ function RequireAdmin() {
 
 /* ----------------------------- Routes ----------------------------- */
 
+/** Met à jour le titre de l'onglet lors de la navigation côté client. */
+function useDocumentTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let title = "PDFly SmartFlow — Outils PDF en ligne gratuits et PDFly AI";
+    if (pathname === "/tools") title = "Tous les outils PDF en ligne — PDFly SmartFlow";
+    else if (pathname.startsWith("/tools/")) {
+      const tool = getTool(pathname.split("/")[2]);
+      if (tool) title = `${tool.name} en ligne — PDFly SmartFlow`;
+    } else if (pathname === "/pricing") title = "Tarifs PDFly SmartFlow — Free 0 FCFA, Starter 1 304 FCFA, Pro 1 967 FCFA";
+    else if (pathname === "/ai") title = "PDFly AI — résumé, extraction et traduction de documents | PDFly SmartFlow";
+    else if (pathname.startsWith("/legal/")) title = "Informations légales — PDFly SmartFlow";
+    else if (pathname === "/login") title = "Connexion — PDFly SmartFlow";
+    else if (pathname === "/register") title = "Créer un compte gratuit — PDFly SmartFlow";
+    document.title = title;
+  }, [pathname]);
+}
+
 export default function App() {
+  useDocumentTitle();
   return (
     <Lazy>
       <Routes>
