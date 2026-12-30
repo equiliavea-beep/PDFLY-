@@ -341,7 +341,7 @@ function globalGraph() {
         alternateName: ["PDFly SmartFlow Premium", "PDFly Flow"],
         inLanguage: "fr",
         description:
-          "PDFly SmartFlow : outils PDF en ligne gratuits (fusionner, diviser, compresser, signer, convertir) et PDFly AI pour résumer, extraire et traduire vos documents.",
+          "PDFly SmartFlow : SaaS d'outils PDF en ligne (fusion, division, compression, conversion, signature, analyse) avec PDFly AI et paiement SasPay.",
         publisher: { "@id": `${SITE_URL}/#organization` },
       },
       {
@@ -394,9 +394,9 @@ ${plansHtml()}
   return {
     status: 200,
     canonicalPath: "/",
-    title: "PDFly SmartFlow — Outils PDF en ligne gratuits et PDFly AI",
+    title: "PDFly SmartFlow — SaaS d'outils PDF en ligne : fusion, division, compression, signature, PDF AI",
     description:
-      "PDFly SmartFlow : fusionnez, divisez, compressez, convertissez et signez vos PDF gratuitement en ligne, et analysez vos documents avec PDFly AI. Offre Free à 0 FCFA, paiement SasPay.",
+      "PDFly SmartFlow : SaaS d'outils PDF en ligne (fusion, division, compression, conversion, signature, analyse) avec PDFly AI et paiement SasPay.",
     content: wrapHtml(main),
     jsonLd: [
       globalGraph(),

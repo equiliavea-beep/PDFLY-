@@ -97,7 +97,7 @@ function RequireAdmin() {
 function useDocumentTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
-    let title = "PDFly SmartFlow — Outils PDF en ligne gratuits et PDFly AI";
+    let title = "PDFly SmartFlow — SaaS d'outils PDF en ligne : fusion, division, compression, signature, PDF AI";
     if (pathname === "/tools") title = "Tous les outils PDF en ligne — PDFly SmartFlow";
     else if (pathname.startsWith("/tools/")) {
       const tool = getTool(pathname.split("/")[2]);
