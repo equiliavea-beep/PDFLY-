@@ -151,14 +151,14 @@ export default {
       return json([]);
     }
     if (path.startsWith("/api/v1/payments/") && path.endsWith("/status") && request.method === "GET") {
-      return notConfigured("Le suivi des paiements nécessite le backend PDFly (SasPay).");
+      return notConfigured("Le suivi des paiements nécessite le backend PDFly (SasPay). Ce n'est pas disponible sur le déploiement statique actuel ; contactez l'administrateur.");
     }
     if (path === "/api/v1/payments/checkout" && request.method === "POST") {
-      return notConfigured("Les paiements SasPay ne sont pas configurés sur ce déploiement. Contactez l'administrateur.");
+      return notConfigured("Les paiements SasPay ne sont pas activés sur ce déploiement. Contactez l'administrateur pour activer SasPay (SASPAY_API_KEY requis).");
     }
     if (path === "/api/v1/payments/webhook/saspay") {
       if (request.method === "GET") {
-        return json({ ok: true, message: "Endpoint webhook SasPay PDFly. Utilisez POST (signature HMAC requise)." });
+        return json({ ok: true, message: "Endpoint webhook SasPay PDFly. Utilisez POST (signature HMAC requise pour stockage vérifié)." });
       }
       if (request.method === "POST") {
         const raw = await request.text();
@@ -177,12 +177,11 @@ export default {
             body: JSON.stringify({ id: crypto.randomUUID(), provider: "saspay", body_hash: bodyHash, event_type: String(eventType).slice(0, 120), status: "received_unverified", error: null, processed_at: null }),
           });
           if (!res.ok && res.status !== 409) {
-            // On accuse réception pour éviter les retries SasPay, mais on signale l'absence de stockage.
             return json({ ok: true, received: true, stored: false, verified: false, message: "Webhook reçu (stockage indisponible)." }, 200);
           }
           return json({ ok: true, received: true, stored: true, verified: false });
         }
-        return json({ ok: true, received: true, stored: false, verified: false, message: "Webhook reçu (backend de traitement non configuré)." }, 200);
+        return json({ ok: true, received: true, stored: false, verified: false, message: "Webhook reçu (backend de traitement non configuré - ajoutez SUPABASE_SERVICE_ROLE_KEY)." }, 200);
       }
       return json({ code: "METHOD_NOT_ALLOWED", message: "Méthode non autorisée." }, 405);
     }
@@ -200,7 +199,7 @@ export default {
     }
     if (path === "/api/v1/ai/run" && request.method === "POST") {
       const apiKey = env && env.AI_API_KEY;
-      if (!apiKey) return notConfigured("PDFly AI n'est pas configuré (clé AI manquante).");
+      if (!apiKey) return notConfigured("PDFly AI n'est pas configuré (clé AI manquante ou sans crédits). Ajoutez la variable d'environnement AI_API_KEY sur le Worker Cloudflare.");
       if (!token) return json({ code: "UNAUTHORIZED", message: "Authentification requise." }, 401);
       let body;
       try { body = await request.json(); } catch { return json({ code: "INVALID_JSON", message: "Corps JSON invalide." }, 400); }
@@ -260,13 +259,13 @@ export default {
       });
     }
     if (path.startsWith("/api/v1/admin/")) {
-      return json({ code: "NOT_CONFIGURED", message: "L'administration nécessite le backend PDFly complet." }, 503);
+      return json({ code: "ADMIN_REQUIRES_BACKEND", message: "L'administration nécessite le backend PDFly complet + rôle administrateur.", status: 503 }, 503);
     }
     if (path === "/api/v1/documents/upload-url" && request.method === "POST") {
-      return notConfigured("Le stockage serveur n'est pas configuré sur ce déploiement. Utilisez les outils PDF (traitement local navigateur).");
+      return notConfigured("Le stockage serveur n'est pas configuré sur ce déploiement. Utilisez les outils PDF (traitement local navigateur). Les uploads directs dans le navigateur fonctionnent sans configuration.");
     }
     if (path === "/api/v1/documents/process" && request.method === "POST") {
-      return notConfigured("Le traitement serveur n'est pas configuré. Utilisez les outils PDF en local (navigateur).");
+      return notConfigured("Le traitement serveur n'est pas configuré. Utilisez les outils PDF en local (navigateur). Tous les outils du catalogue s'exécutent directement dans votre navigateur sans envoyer de fichiers sur nos serveurs.");
     }
 
     // --- Ressources CRUD via Supabase (RLS) ---
