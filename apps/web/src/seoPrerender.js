@@ -625,20 +625,187 @@ ${AI_FEATURES.map(
   };
 }
 
+const LEGAL_META = {
+  "mentions-legales": {
+    title: "Mentions légales — PDFly SmartFlow",
+    description:
+      "Mentions légales de PDFly SmartFlow, service d'outils PDF en ligne : éditeur, hébergement, propriété intellectuelle, responsabilité et contact.",
+  },
+  cgv: {
+    title: "Conditions générales de vente — PDFly SmartFlow",
+    description:
+      "CGV PDFly SmartFlow : offres Free, Starter 1 304 FCFA et Pro 1 967 FCFA, paiement SasPay Mobile Money et carte, durée 30 jours sans renouvellement automatique.",
+  },
+  confidentialite: {
+    title: "Politique de confidentialité et cookies — PDFly SmartFlow",
+    description:
+      "Confidentialité PDFly SmartFlow : fichiers PDF traités dans votre navigateur, données de compte, paiements SasPay, cookies et publicité Google AdSense, vos droits.",
+  },
+};
+
+const LEGAL_HTML = {
+  "mentions-legales": `
+<section class="pr-section">
+<h2>1. Éditeur du service</h2>
+<p>Le site <strong>pdflysmartflow.pro</strong> et le service PDFly SmartFlow (ci-après « le Service ») sont édités par l'exploitant du service PDFly SmartFlow. La dénomination sociale, la forme juridique, le siège social, le numéro d'immatriculation, le numéro d'identification fiscale et l'adresse de contact de l'éditeur sont ceux communiqués par l'exploitant ; ils peuvent être obtenus sur simple demande via les canaux de support du Service.</p>
+<p>Directeur de la publication : le représentant légal de l'éditeur. L'hébergement de l'application et du site est assuré par Cloudflare (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis) pour la diffusion web, et par Supabase pour les services de base de données et d'authentification.</p>
+</section>
+<section class="pr-section">
+<h2>2. Objet du Service</h2>
+<p>PDFly SmartFlow fournit des outils PDF en ligne (fusion, division, compression, rotation, suppression et organisation de pages, conversion d'images en PDF, conversion PDF en images, filigrane, numérotation, signature visuelle) ainsi que des fonctionnalités d'analyse documentaire assistée par intelligence artificielle (« PDFly AI »). Les outils PDF s'exécutent directement dans le navigateur de l'utilisateur ; les fichiers ne sont pas transmis au serveur pour les traitements locaux.</p>
+</section>
+<section class="pr-section">
+<h2>3. Accès au Service</h2>
+<p>L'accès aux outils peut être proposé sans compte pour les fonctions de base ; la création d'un compte avec une adresse électronique valide permet de retrouver son historique et d'accéder à PDFly AI. Le plan Free est gratuit. Les plans Starter et Pro sont payants, pour une durée de 30 jours. L'accès à la console d'administration est réservé aux comptes disposant du rôle administrateur.</p>
+</section>
+<section class="pr-section">
+<h2>4. Propriété intellectuelle</h2>
+<p>La structure, les textes, les interfaces, le code et les éléments graphiques du Service sont protégés par le droit de la propriété intellectuelle. Les documents importés par les utilisateurs restent leur propriété exclusive ; PDFly SmartFlow ne revendique aucun droit sur ces contenus et ne les utilise que pour fournir le traitement demandé.</p>
+</section>
+<section class="pr-section">
+<h2>5. Responsabilité</h2>
+<p>L'éditeur met en œuvre des moyens raisonnables pour assurer la disponibilité et la sécurité du Service, sans garantie d'absence totale d'erreur ou d'interruption. Les résultats produits par les outils et par PDFly AI peuvent comporter des inexactitudes et doivent être vérifiés avant tout usage important. La fonction de signature proposée est une signature visuelle par image et ne constitue pas une signature électronique certifiée.</p>
+</section>
+<section class="pr-section">
+<h2>6. Publicité</h2>
+<p>Le Service peut afficher des annonces publicitaires via Google AdSense. Les conditions applicables aux données collectées à cette occasion sont décrites dans la <a href="/legal/confidentialite">politique de confidentialité</a>.</p>
+</section>
+<section class="pr-section">
+<h2>7. Contact et droit applicable</h2>
+<p>Pour toute question ou réclamation, l'utilisateur peut utiliser les canaux de support indiqués dans l'application ou écrire à l'adresse de contact publiée par l'exploitant. Le droit applicable et la juridiction compétente sont ceux désignés par l'exploitant conformément à son établissement, dans le respect des règles impératives de protection des consommateurs.</p>
+</section>`,
+
+  cgv: `
+<section class="pr-section">
+<h2>1. Champ d'application</h2>
+<p>Les présentes conditions générales de vente régissent la souscription aux offres payantes Starter et Pro de PDFly SmartFlow. Toute souscription implique leur acceptation. L'utilisation gratuite du plan Free est régie par les mêmes principes dans la mesure applicable.</p>
+</section>
+<section class="pr-section">
+<h2>2. Offres et tarifs</h2>
+<p>Les offres sont exprimées en Francs CFA (XOF) :</p>
+<ul class="pr-list">
+<li><strong>Free</strong> : 0 FCFA, sans durée limitée, aucune carte bancaire requise.</li>
+<li><strong>Starter</strong> : 1 304 FCFA pour 30 jours.</li>
+<li><strong>Pro</strong> : 1 967 FCFA pour 30 jours.</li>
+</ul>
+<p>Les limites de chaque offre (taille maximale des fichiers, nombre de traitements mensuels, pages par fichier, crédits PDFly AI, fonctionnalités incluses) sont celles affichées sur la page <a href="/pricing">Tarifs</a> au moment de la souscription.</p>
+</section>
+<section class="pr-section">
+<h2>3. Paiement par SasPay</h2>
+<p>Les paiements sont opérés par notre prestataire <strong>SasPay</strong> : Mobile Money selon le pays et l'opérateur, ou carte bancaire. Les informations de paiement sont saisies sur les interfaces sécurisées de SasPay et ne sont jamais stockées par PDFly SmartFlow. Le montant applicable est affiché avant validation.</p>
+</section>
+<section class="pr-section">
+<h2>4. Activation et vérification</h2>
+<p>L'offre payante est activée uniquement après confirmation du paiement par SasPay (statut « SUCCESS ») vérifiée côté serveur et via les webhooks signés. Un paiement en attente, échoué ou annulé n'ouvre aucun droit. Aucun abonnement payant ne fait l'objet d'un prélèvement récurrent automatique : à l'issue des 30 jours, le compte revient au plan Free, sauf nouvelle souscription volontaire.</p>
+</section>
+<section class="pr-section">
+<h2>5. Durée et quotas</h2>
+<p>Chaque souscription est conclue pour une durée ferme de 30 jours. Les quotas mensuels (traitements et crédits IA) sont réinitialisés chaque mois calendaire et ne sont pas reportés. Les fonctions annoncées mais non encore livrées (par exemple la protection par mot de passe) sont signalées « Bientôt disponible » et ne donnent pas lieu à un engagement de disponibilité immédiate.</p>
+</section>
+<section class="pr-section">
+<h2>6. Rétractation et remboursement</h2>
+<p>Le Service numérique étant fourni immédiatement après activation, l'utilisateur est invité à vérifier sa commande avant paiement. Les droits de rétractation et de remboursement applicables sont ceux prévus par la réglementation impérative dont relève l'exploitant. En cas de débit contesté, l'utilisateur peut contacter le support avec la référence de paiement.</p>
+</section>
+<section class="pr-section">
+<h2>7. Obligations et résiliation</h2>
+<p>L'utilisateur s'engage à fournir des informations exactes, à ne traiter que des documents qu'il est en droit d'utiliser, à ne pas contourner les quotas ou mesures de sécurité, et à ne pas utiliser le Service à des fins illicites. L'éditeur peut suspendre un compte en cas de fraude, d'abus ou de violation des présentes conditions. L'utilisateur peut supprimer ses documents et son compte à tout moment.</p>
+</section>`,
+
+  confidentialite: `
+<section class="pr-section">
+<h2>1. Responsable du traitement</h2>
+<p>Le responsable du traitement des données collectées via PDFly SmartFlow est l'éditeur du Service. Ses coordonnées et, le cas échéant, celles de son délégué à la protection des données sont publiées dans les <a href="/legal/mentions-legales">mentions légales</a> ou communiquées via les canaux de support de l'application.</p>
+</section>
+<section class="pr-section">
+<h2>2. Les fichiers PDF sont traités dans votre navigateur</h2>
+<p>La majorité des outils (fusion, division, compression, rotation, suppression et organisation de pages, images vers PDF, filigrane, numérotation, signature visuelle) s'exécutent <strong>localement dans votre navigateur</strong>. Vos fichiers PDF ne sont alors pas téléversés sur nos serveurs : ils restent sur votre appareil pendant le traitement, puis le fichier résultant est téléchargé chez vous. Cette architecture limite au maximum la circulation de vos documents.</p>
+<p>Lorsque vous utilisez des fonctionnalités connectées (historique, PDFly AI), seules les données nécessaires à la fonction demandée sont transmises : le texte que vous soumettez à PDFly AI, et les métadonnées d'historique que vous choisissez de conserver.</p>
+</section>
+<section class="pr-section">
+<h2>3. Données collectées</h2>
+<ul class="pr-list">
+<li><strong>Compte</strong> : nom, adresse électronique, mot de passe stocké sous forme hachée, rôle, statut de vérification, dates de création et de connexion, jetons de session.</li>
+<li><strong>Historique et contenus connectés</strong> : noms de fichiers, tailles, nombre de pages, type de traitement, statut, et texte transmis à PDFly AI.</li>
+<li><strong>Paiements</strong> : identifiant de transaction SasPay, offre, montant, devise, pays, réseau, statut et référence. PDFly SmartFlow ne stocke jamais votre code Mobile Money ni votre numéro de carte.</li>
+<li><strong>Données techniques</strong> : adresse IP, journaux de requêtes, identifiants de navigateur, événements de performance et d'usage.</li>
+<li><strong>Cookies et identifiants publicitaires</strong> : voir la section 5 ci-dessous.</li>
+</ul>
+</section>
+<section class="pr-section">
+<h2>4. Finalités et bases légales</h2>
+<ul class="pr-list">
+<li>Fournir les outils, les comptes, l'historique et PDFly AI : exécution du contrat.</li>
+<li>Vérifier les paiements auprès de SasPay et activer les offres : exécution du contrat.</li>
+<li>Sécuriser le Service, prévenir la fraude et journaliser les actions administratives : intérêt légitime.</li>
+<li>Respecter les obligations comptables et légales : obligation légale.</li>
+<li>Mesurer l'audience et diffuser des annonces via Google AdSense : consentement et/ou intérêt légitime selon votre juridiction, avec les choix décrits ci-dessous.</li>
+</ul>
+</section>
+<section class="pr-section">
+<h2>5. Publicité Google AdSense, cookies et traceurs tiers</h2>
+<p>Pour financer le Service, PDFly SmartFlow affiche des annonces susceptibles d'être diffusées par <strong>Google AdSense</strong> (Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, États-Unis). Google et ses partenaires utilisent des cookies, notamment le cookie <strong>DART</strong> (ou des identifiants publicitaires similaires), pour diffuser des annonces adaptées à vos visites sur ce site et sur d'autres sites, mesurer les performances des campagnes, lutter contre la fraude et établir des statistiques d'audience.</p>
+<p>Les données ainsi traitées par Google peuvent inclure votre adresse IP, des identifiants de cookies, des informations sur votre navigateur et vos pages visitées. Google peut combiner ces informations avec celles qu'il collecte sur d'autres sites. Ces traitements sont régis par la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">politique de confidentialité de Google</a> et par les <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">règles de Google en matière de publicité</a>.</p>
+<p>Vous pouvez à tout moment :</p>
+<ul class="pr-list">
+<li>Désactiver la personnalisation des annonces Google dans les <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">paramètres d'annonces Google</a>.</li>
+<li>Vous opposer aux cookies publicitaires tiers via les paramètres de votre navigateur ou les outils de votre plateforme (voir aussi <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener">aboutads.info/choices</a> et, en Europe, <a href="https://www.youronlinechoices.eu/" target="_blank" rel="noopener">youronlinechoices.eu</a>).</li>
+<li>Refuser les cookies non essentiels via le bandeau de consentement lorsqu'il est proposé.</li>
+</ul>
+<p>Le refus des cookies publicitaires n'empêche pas l'utilisation des outils PDF ; des annonces non personnalisées peuvent alors rester affichées.</p>
+<p>Le site utilise également <strong>Google Tag Manager</strong> (conteneur GTM-KTFGJDSH) pour charger et organiser des balises de mesure et de publicité. Le conteneur GTM lui-même ne diffuse pas d'annonces ; il charge les services configurés, notamment Google AdSense.</p>
+</section>
+<section class="pr-section">
+<h2>6. Sous-traitants et destinataires</h2>
+<ul class="pr-list">
+<li><strong>Google AdSense / Google LLC</strong> : diffusion et mesure des annonces, cookies publicitaires.</li>
+<li><strong>Google Tag Manager</strong> : gestion des balises de suivi et de publicité.</li>
+<li><strong>SasPay</strong> : traitement des paiements Mobile Money et carte, webhooks de paiement.</li>
+<li><strong>Supabase</strong> : authentification, base de données et stockage des données applicatives.</li>
+<li><strong>Cloudflare</strong> : hébergement du site, réseau de distribution et sécurité.</li>
+<li><strong>Fournisseur d'IA</strong> (si PDFly AI est activé) : le texte soumis est transmis au fournisseur de modèle configuré, uniquement pour répondre à la demande.</li>
+</ul>
+<p>Aucune donnée personnelle n'est vendue à des courtiers de données. Les données publicitaires sont traitées par Google en tant que responsable de traitement distinct pour ses propres finalités.</p>
+</section>
+<section class="pr-section">
+<h2>7. Transferts hors de votre pays</h2>
+<p>Certains prestataires (Google, Cloudflare, Supabase, SasPay selon les pays) peuvent traiter des données hors de votre pays de résidence. L'éditeur s'assure que des garanties appropriées (clauses contractuelles types, certifications, mesures de sécurité) encadrent ces transferts lorsque la réglementation l'exige.</p>
+</section>
+<section class="pr-section">
+<h2>8. Durées de conservation</h2>
+<ul class="pr-list">
+<li>Documents traités localement : aucun fichier conservé sur le serveur pour les outils locaux.</li>
+<li>Documents et historique connectés : conservés jusqu'à suppression par l'utilisateur ou suppression du compte.</li>
+<li>Données de paiement : conservées le temps requis par les obligations comptables et la gestion des réclamations.</li>
+<li>Journaux techniques et cookies : durées courtes, conformément aux finalités de sécurité, de mesure et de publicité.</li>
+</ul>
+</section>
+<section class="pr-section">
+<h2>9. Vos droits</h2>
+<p>Conformément à la réglementation applicable (notamment le RGPD lorsque vous résidez dans l'Union européenne), vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition, de portabilité et de retrait du consentement pour les cookies publicitaires. Vous pouvez supprimer vos documents et votre compte depuis votre espace, et exercer vos autres droits via les canaux de support. Une réclamation peut être introduite auprès de l'autorité de protection des données compétente.</p>
+</section>
+<section class="pr-section">
+<h2>10. Sécurité et mineurs</h2>
+<p>Les échanges sont chiffrés en HTTPS, les mots de passe sont hachés et les webhooks de paiement sont vérifiés par signature. Le Service n'est pas destiné aux personnes n'ayant pas l'âge légal requis pour consentir aux traitements de données dans leur juridiction. La présente politique peut être mise à jour ; la date de dernière mise à jour figure en bas de page.</p>
+</section>`,
+};
+
 function legalPage(doc) {
   const label = LEGAL_DOCS[doc];
+  const meta = LEGAL_META[doc] || { title: `${label} — PDFly SmartFlow`, description: `${label} du service PDFly SmartFlow.` };
+  const body = LEGAL_HTML[doc] || "";
   const main = `
 <div class="pr-page">
 <h1>${esc(label)}</h1>
-<p class="pr-lead">${esc(label)} de PDFly SmartFlow. Le texte complet est disponible sur cette page dans l'application PDFly SmartFlow.</p>
-<p><a class="pr-btn" href="/legal/${esc(doc)}">Lire le document</a></p>
+<p class="pr-lead">${esc(meta.description)}</p>
+${body}
+<p class="pr-muted" style="margin-top:28px">Dernière mise à jour : 31 décembre 2026.</p>
 </div>`;
 
   return {
     status: 200,
     canonicalPath: `/legal/${doc}`,
-    title: `${label} — PDFly SmartFlow`,
-    description: `${label} du service PDFly SmartFlow.`,
+    title: meta.title,
+    description: meta.description,
     content: wrapHtml(main),
     jsonLd: [globalGraph()],
   };

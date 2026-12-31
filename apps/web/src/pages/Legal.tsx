@@ -32,8 +32,8 @@ function UL({ items }: { items: ReactNode[] }) {
 
 function LegalNotice() {
   return (
-    <Alert variant="warning" title="Document à finaliser par l'exploitant du service avant mise en production">
-      Ce texte décrit fidèlement le fonctionnement de PDFly Flow et de ses sous-traitants techniques (hébergement, stockage, SasPay, fournisseur IA le cas échéant). Les informations d'identification légale de l'éditeur (raison sociale, forme juridique, siège social, immatriculation, numéro fiscal, contact de réclamation) ne sont pas inventées ici : elles doivent être renseignées par l'exploitant et le document validé par un juriste compétent. Voir <code>docs/COMPLIANCE.md</code> dans le dépôt.
+    <Alert variant="info" title="Informations légales du service">
+      Ce texte décrit le fonctionnement réel de PDFly SmartFlow et de ses sous-traitants (hébergement, stockage, SasPay, Google AdSense, fournisseur IA le cas échéant). Les informations d'identification de l'éditeur (raison sociale, forme juridique, siège, immatriculation, numéro fiscal, contact) sont celles communiquées par l'exploitant et doivent rester exactes et à jour.
     </Alert>
   );
 }
@@ -189,9 +189,12 @@ function Confidentialite() {
             "Sécuriser le Service, prévenir la fraude et les abus, journaliser les activités administratives : intérêt légitime.",
             "Conserver les preuves de paiement et respecter les obligations comptables et légales : obligation légale.",
             "Envoyer des emails transactionnels (vérification d'adresse, réinitialisation de mot de passe, notifications de compte) : exécution du contrat.",
+            "Mesurer l'audience et diffuser des annonces via Google AdSense et Google Tag Manager : consentement et/ou intérêt légitime selon votre juridiction, avec possibilité de refus des cookies publicitaires.",
           ]}
         />
-        <P>Aucune donnée n'est vendue, louée ou utilisée à des fins de publicité ciblée par PDFly Flow.</P>
+        <P>
+          PDFly SmartFlow n'a pas pour activité de vendre ou louer vos données personnelles. Le Service peut toutefois afficher des annonces via la régie publicitaire Google AdSense afin de le financer. Dans ce cadre, Google et ses partenaires peuvent utiliser des cookies, notamment le cookie DART, pour diffuser des annonces personnalisées en fonction de vos visites sur ce site et d'autres sites. Vous pouvez désactiver la publicité personnalisée dans les paramètres d'annonces Google (<a href="https://www.google.com/settings/ads" target="_blank" rel="noreferrer">www.google.com/settings/ads</a>) et consulter les règles de confidentialité de Google (<a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">policies.google.com/privacy</a>).
+        </P>
 
         <H2>4. Hébergement et sécurité</H2>
         <P>
@@ -204,7 +207,9 @@ function Confidentialite() {
             <><strong className="text-foreground">SasPay</strong> : traitement des paiements Mobile Money et carte bancaire, et envoi des notifications de paiement (webhooks) à PDFly Flow.</>,
             <><strong className="text-foreground">Hébergeur et fournisseur de stockage</strong> : hébergement de l'application, de la base de données PostgreSQL, de Redis et du stockage objet.</>,
             <><strong className="text-foreground">Fournisseur de modèle d'intelligence artificielle</strong> : lorsque PDFly AI est activé, le texte extrait de vos documents (et, pour le chat, votre question) est transmis via une API compatible OpenAI au fournisseur configuré par l'exploitant, uniquement pour répondre à votre demande. Le fournisseur et sa localisation doivent être précisés ici par l'exploitant.</>,
-            <><strong className="text-foreground">Google</strong> : uniquement si la connexion Google est activée et utilisée, pour vérifier votre identité au moyen d'un jeton OpenID Connect.</>,
+            <><strong className="text-foreground">Google AdSense / Google LLC</strong> : régie publicitaire susceptible de diffuser des annonces sur le Service. Google peut collecter des identifiants publicitaires, des cookies (dont le cookie DART), l'adresse IP et des données de navigation pour mesurer la diffusion des annonces, lutter contre la fraude et proposer des annonces personnalisées ou non personnalisées, conformément à sa propre politique de confidentialité.</>,
+            <><strong className="text-foreground">Google Tag Manager</strong> : conteneur de gestion de balises utilisé pour charger et organiser des scripts de mesure et de publicité (dont Google AdSense). Aucune donnée publicitaire n'est transmise à Google par le conteneur lui-même sans les balises configurées.</>,
+            <><strong className="text-foreground">Google Connexion</strong> : uniquement si la connexion Google est activée et utilisée, pour vérifier votre identité au moyen d'un jeton OpenID Connect.</>,
             <><strong className="text-foreground">Messagerie électronique</strong> : pour l'envoi des emails transactionnels.</>,
           ]}
         />
@@ -232,7 +237,13 @@ function Confidentialite() {
 
         <H2>9. Cookies et stockage local</H2>
         <P>
-          PDFly Flow utilise un cookie de session strictement nécessaire (jeton de rafraîchissement <code>pdfly_refresh</code>, <code>HttpOnly</code>, <code>SameSite=Lax</code>, limité au chemin d'authentification) et conserve le jeton d'accès en mémoire dans votre navigateur. Aucun cookie publicitaire ni traceur tiers n'est déposé par défaut. Si la connexion Google est activée, le script Google Identity peut être chargé à votre initiative sur les pages de connexion.
+          PDFly SmartFlow utilise un cookie de session strictement nécessaire (jeton de rafraîchissement <code>pdfly_refresh</code>, <code>HttpOnly</code>, <code>SameSite=Lax</code>, limité au chemin d'authentification) et conserve le jeton d'accès en mémoire dans votre navigateur. Vos fichiers PDF sont traités localement dans votre navigateur et ne sont pas stockés sur nos serveurs dans le cadre des outils gratuits.
+        </P>
+        <P>
+          Le Service charge également Google AdSense et Google Tag Manager. Ces services peuvent déposer des cookies publicitaires et de mesure (y compris le cookie <code>IDE</code>/<code>DART</code> chez Google) et collecter des identifiants, l'adresse IP et des données de navigation pour diffuser et mesurer des annonces, établir des statistiques d'audience et prévenir la fraude. Ces cookies sont soumis à la politique de confidentialité de Google. Vous pouvez les refuser ou les retirer via les paramètres de votre navigateur, et désactiver la personnalisation des annonces sur <a href="https://www.google.com/settings/ads" target="_blank" rel="noreferrer">google.com/settings/ads</a>. Le refus des cookies publicitaires n'empêche pas l'utilisation des outils PDF.
+        </P>
+        <P>
+          Si la connexion Google est activée, le script Google Identity peut être chargé à votre initiative sur les pages de connexion.
         </P>
 
         <H2>10. Mineurs</H2>
