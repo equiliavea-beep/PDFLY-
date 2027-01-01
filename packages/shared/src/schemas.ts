@@ -46,6 +46,7 @@ export const googleAuthSchema = z.object({
 export const layoutTemplateSchema = z.enum(["none", "classique", "editorial", "minimal", "corporate"]);
 export const pageFormatSchema = z.enum(["original", "A4", "A5", "A3"]);
 export const docLanguageSchema = z.enum(["fr", "en", "es"]);
+export const compressionLevelSchema = z.enum(["light", "balanced", "strong"]);
 
 export const toolOptionsSchema = z.object({
   ranges: z.string().trim().max(500).optional(),
@@ -58,6 +59,7 @@ export const toolOptionsSchema = z.object({
   signX: z.number().min(0).max(1).optional(),
   signY: z.number().min(0).max(1).optional(),
   signWidth: z.number().min(0.05).max(0.8).optional(),
+  compressionLevel: compressionLevelSchema.default("balanced"),
   layout: layoutTemplateSchema.default("none"),
   format: pageFormatSchema.default("original"),
   language: docLanguageSchema.default("fr"),

@@ -82,6 +82,7 @@ interface OptionsState {
   signX: number;
   signY: number;
   signWidth: number;
+  compressionLevel: "light" | "balanced" | "strong";
   layout: "none" | "classique" | "editorial" | "minimal" | "corporate";
   format: "original" | "A4" | "A5" | "A3";
   language: "fr" | "en" | "es";
@@ -99,6 +100,7 @@ const DEFAULT_OPTIONS: OptionsState = {
   signX: 0.62,
   signY: 0.08,
   signWidth: 0.28,
+  compressionLevel: "balanced",
   layout: "none",
   format: "original",
   language: "fr",
@@ -359,6 +361,7 @@ export default function ToolWorkspacePage() {
     }
     if (tool?.optionFields.includes("numberingStart")) payload.numberingStart = Math.max(1, Math.round(options.numberingStart || 1));
     if (tool?.optionFields.includes("pageOrder") && options.pageOrder.trim()) payload.pageOrder = options.pageOrder.trim();
+    if (tool?.optionFields.includes("compressionLevel")) payload.compressionLevel = options.compressionLevel;
     if (tool?.optionFields.includes("signPage")) {
       payload.signPage = Math.max(1, Math.round(options.signPage || 1));
       payload.signX = options.signX;
@@ -410,25 +413,29 @@ export default function ToolWorkspacePage() {
     setDoc(null);
     setPollTimedOut(false);
     pollCount.current = 0;
-    setProgress({ active: true, step: "Traitement local en cours?", done: 0, total: orderedFiles.length });
+    setProgress({ active: true, step: "Traitement local en cours…", done: 0, total: orderedFiles.length });
     try {
-      // Mode local (fonctionne sans backend) : traitement r?el dans le navigateur
+      // Mode local (fonctionne sans backend) : traitement réel dans le navigateur
       const result = await processPdfClient({
         toolId: tool.id,
         files: orderedFiles,
         options: payloadOptions as any,
+        maxPages: plan.limits.maxPagesPerFile,
+        planName: plan.name,
       });
       const blobUrl = URL.createObjectURL(result.blob);
+      const sourceSize = orderedFiles.reduce((sum, f) => sum + f.size, 0);
       const localDoc: any = {
         id: "local-" + Date.now(),
         toolId: tool.id,
         operation: tool.name,
         originalName: orderedFiles[0]?.name || "document.pdf",
         status: "completed",
+        fileSize: sourceSize,
         resultSize: result.blob.size,
         resultPages: result.pages ?? null,
         downloadUrl: blobUrl,
-        note: result.note || "Traitement effectu? localement dans votre navigateur.",
+        note: result.note || "Traitement effectué localement dans votre navigateur.",
         createdAt: new Date().toISOString(),
         completedAt: new Date().toISOString(),
         errorMessage: null,
@@ -460,7 +467,7 @@ export default function ToolWorkspacePage() {
       if (error instanceof ApiError) {
         setSubmitError(error.message);
       } else {
-        setSubmitError(error instanceof Error ? error.message : "Une erreur inattendue est survenue. R?essayez.");
+        setSubmitError(error instanceof Error ? error.message : "Une erreur inattendue est survenue. Réessayez.");
       }
     } finally {
       setProgress({ active: false, step: "", done: 0, total: 0 });
@@ -502,7 +509,7 @@ export default function ToolWorkspacePage() {
       link.click();
       link.remove();
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "T?l?chargement impossible.");
+      toast.error(error instanceof ApiError ? error.message : "Téléchargement impossible.");
     } finally {
       setDownloading(false);
     }
@@ -585,6 +592,8 @@ const handleDeleteDoc = async () => {
   }
 
   const busy = progress.active;
+  const downloadLabel = tool.id === "pdf-to-images" ? "Télécharger le ZIP" : "Télécharger le PDF";
+  const isLocalResult = doc?.id?.startsWith("local-") ?? false;
 
   return (
     <div className="page-container py-8 sm:py-10">
@@ -817,6 +826,25 @@ const handleDeleteDoc = async () => {
                   </div>
                 ) : null}
 
+                {tool.optionFields.includes("compressionLevel") ? (
+                  <div>
+                    <Label htmlFor="opt-compression">Niveau de compression</Label>
+                    <Select
+                      id="opt-compression"
+                      value={options.compressionLevel}
+                      onChange={(e) => setOptions((o) => ({ ...o, compressionLevel: e.target.value as OptionsState["compressionLevel"] }))}
+                      disabled={busy}
+                    >
+                      <option value="light">Structure seule — sans perte</option>
+                      <option value="balanced">Équilibré — images JPEG recompressées (qualité ~72 %)</option>
+                      <option value="strong">Fort — images JPEG réduites (qualité ~50 %)</option>
+                    </Select>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Les niveaux Équilibré et Fort recompressent les images JPEG intégrées (légère perte visuelle) ; le texte reste sélectionnable. Le poids avant/après est indiqué dans le résultat. Si aucune réduction n'est possible, le fichier d'origine est renvoyé.
+                    </p>
+                  </div>
+                ) : null}
+
                 {tool.optionFields.includes("watermarkText") ? (
                   <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
                     <div>
@@ -1004,7 +1032,7 @@ const handleDeleteDoc = async () => {
                     </div>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    Un modèle de couverture ajoute une page de garde et une page de fin « Généré avec PDFly FLOW ». Choisir un format A4, A5 ou A3 adapte la taille des pages.
+                    Un modèle de couverture ajoute une page de garde « Généré avec PDFly FLOW » avant le document. Choisir un format A4, A5 ou A3 adapte la taille des pages.
                   </p>
                 </details>
               </CardContent>
@@ -1090,13 +1118,13 @@ const handleDeleteDoc = async () => {
                       <div className="flex flex-wrap items-center gap-3">
                         {doc.downloadUrl ? (
                           <Button asChild>
-                            <a href={doc.downloadUrl} target="_blank" rel="noopener noreferrer">
-                              <Download /> Télécharger le PDF
+                            <a href={doc.downloadUrl} target="_blank" rel="noopener noreferrer" download>
+                              <Download /> {downloadLabel}
                             </a>
                           </Button>
                         ) : (
                           <Button onClick={() => void handleDownload()} disabled={downloading}>
-                            {downloading ? <Loader2 className="animate-spin" /> : <Download />} Télécharger le PDF
+                            {downloading ? <Loader2 className="animate-spin" /> : <Download />} {downloadLabel}
                           </Button>
                         )}
                         <Button variant="secondary" asChild>
@@ -1106,7 +1134,11 @@ const handleDeleteDoc = async () => {
                           <RotateCcw /> Nouveau traitement
                         </Button>
                       </div>
-                      <p className="text-xs text-muted-foreground">Le lien de téléchargement est signé et expire automatiquement. Retrouvez ce document dans votre historique.</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isLocalResult
+                          ? "Le résultat est généré localement dans votre navigateur et n'est pas conservé sur nos serveurs : téléchargez-le avant de quitter la page."
+                          : "Le lien de téléchargement est signé et expire automatiquement. Retrouvez ce document dans votre historique."}
+                      </p>
                     </>
                   ) : doc.status === "failed" ? (
                     <>

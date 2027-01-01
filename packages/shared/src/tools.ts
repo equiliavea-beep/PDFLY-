@@ -26,7 +26,8 @@ export type ToolOptionField =
   | "numberingStart"
   | "pageOrder"
   | "signPage"
-  | "signImage";
+  | "signImage"
+  | "compressionLevel";
 
 export interface ToolDefinition {
   id: ToolId;
@@ -73,15 +74,15 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "compress",
     name: "Compresser PDF",
-    description: "Réduisez le poids d'un PDF en optimisant la structure du fichier.",
+    description: "Réduisez le poids d'un PDF : optimisation de la structure et recompression des images JPEG intégrées.",
     category: "Optimiser",
     plan: "free",
     implemented: true,
     input: "single",
     accept: ["application/pdf"],
-    optionFields: [],
+    optionFields: ["compressionLevel"],
     outputName: "compresse.pdf",
-    note: "Optimise la structure interne (flux d'objets). Le gain dépend du PDF source et ne recompresse pas les images.",
+    note: "L'optimisation de structure est sans perte. Aux niveaux Équilibré et Fort, les images JPEG intégrées (RVB) sont recompressées avec une légère perte de qualité ; le texte reste sélectionnable. Si aucune réduction n'est possible, le fichier d'origine est conservé et le résultat est affiché honnêtement.",
   },
   {
     id: "rotate",
@@ -179,7 +180,7 @@ export const TOOLS: ToolDefinition[] = [
     accept: ["application/pdf"],
     optionFields: [],
     outputName: "protege.pdf",
-    note: "Protection par mot de passe — mise en développement, affichée comme « Bientôt disponible »",
+    note: "Protection par mot de passe — non disponible pour le moment (bientôt). Aucun chiffrement n'est simulé.",
   },
   {
     id: "sign",

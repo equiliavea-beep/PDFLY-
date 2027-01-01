@@ -30,11 +30,11 @@ const TOOLS = [
     id: "compress",
     name: "Compresser PDF",
     seoTitle: "Compresser un PDF en ligne",
-    description: "Réduisez le poids d'un PDF en optimisant la structure du fichier.",
+    description: "Réduisez le poids d'un PDF : optimisation de la structure et recompression des images JPEG intégrées.",
     category: "Optimiser",
     plan: "free",
     implemented: true,
-    note: "Optimise la structure interne (flux d'objets). Le gain dépend du PDF source et ne recompresse pas les images.",
+    note: "L'optimisation de structure est sans perte. Aux niveaux Équilibré et Fort, les images JPEG intégrées (RVB) sont recompressées avec une légère perte de qualité ; le texte reste sélectionnable. Si aucune réduction n'est possible, le fichier d'origine est conservé et le résultat est affiché honnêtement.",
   },
   {
     id: "rotate",
@@ -108,7 +108,7 @@ const TOOLS = [
     category: "Sécuriser",
     plan: "pro",
     implemented: false,
-    note: "Protection par mot de passe : en cours de développement, affichée comme « Bientôt disponible ».",
+    note: "Protection par mot de passe : non disponible pour le moment (bientôt). Aucun chiffrement n'est simulé.",
   },
   {
     id: "sign",

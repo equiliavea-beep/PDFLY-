@@ -53,7 +53,7 @@ function MentionsLegales() {
 
         <H2>2. Objet du Service</H2>
         <P>
-          PDFly Flow met à disposition des outils serveur de traitement de fichiers PDF (fusion, division, compression, rotation, suppression et réorganisation de pages, conversion d'images en PDF, filigrane, numérotation, signature visuelle par image PNG) ainsi que des fonctionnalités d'analyse de documents (« PDFly AI » : résumé, extraction, traduction, comparaison, suggestion de nom, questions-réponses). Certaines fonctionnalités annoncées dans le catalogue (conversion PDF vers image, protection par mot de passe) ne sont pas encore disponibles et sont signalées comme telles.
+          PDFly Flow met à disposition des outils de traitement de fichiers PDF exécutés localement dans votre navigateur (fusion, division, compression, rotation, suppression et réorganisation de pages, conversion d'images en PDF, conversion PDF en images, filigrane, numérotation, signature visuelle par image PNG) ainsi que des fonctionnalités d'analyse de documents (« PDFly AI » : résumé, extraction, traduction, comparaison, suggestion de nom, questions-réponses). La protection par mot de passe, annoncée dans le catalogue, n'est pas encore disponible et est signalée « Bientôt disponible » ; aucun résultat factice n'est généré.
         </P>
 
         <H2>3. Accès au Service</H2>

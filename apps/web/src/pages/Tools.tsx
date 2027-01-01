@@ -154,9 +154,9 @@ export default function ToolsPage() {
 
       <div className="mt-10 rounded-lg border border-border p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
         <div>
-          <p className="text-sm font-semibold">Deux outils arrivent bientôt</p>
+          <p className="text-sm font-semibold">Un outil arrive bientôt</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            « PDF → Image » (Starter) et « Protéger PDF » (Pro) sont visibles dans le catalogue mais désactivés tant que leur moteur n'est pas livré. Aucun résultat factice n'est généré.
+            « Protéger PDF » (Pro) est visible dans le catalogue mais désactivé tant que la protection par mot de passe n'est pas livrée. Aucun résultat factice n'est généré. « PDF → Image » (Starter) est désormais disponible.
           </p>
         </div>
         <Button variant="secondary" className="mt-4 shrink-0 sm:mt-0" asChild>

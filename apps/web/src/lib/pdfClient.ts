@@ -1,4 +1,4 @@
-import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
+import { PDFArray, PDFDocument, PDFName, PDFNumber, PDFRawStream, StandardFonts, degrees, rgb } from "pdf-lib";
 
 export type ToolId =
   | "merge"
@@ -121,6 +121,171 @@ function parseRanges(input: string, maxPage: number): number[] {
   return Array.from(pages).sort((a, b) => a - b);
 }
 
+class ClientToolError extends Error {
+  readonly isClientToolError = true;
+  constructor(message: string) {
+    super(message);
+    this.name = "ClientToolError";
+  }
+}
+function fail(message: string): never {
+  throw new ClientToolError(message);
+}
+
+/** Traduit les erreurs techniques (pdf-lib, pdf.js) en messages compréhensibles. */
+function friendlyPdfError(error: unknown): Error {
+  if (error instanceof ClientToolError || (error as { isClientToolError?: boolean } | null)?.isClientToolError) {
+    return error as Error;
+  }
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  if (/encrypt|password/i.test(raw)) {
+    return new ClientToolError("Ce PDF est protégé par un mot de passe ou chiffré. Retirez sa protection avant de l'utiliser avec cet outil.");
+  }
+  if (/no pdf header|invalid pdf|failed to parse|invalid object|expected .*pdf|xref|parse error|unbalanced|offset|invalid xref/i.test(raw)) {
+    return new ClientToolError("Le fichier PDF semble corrompu ou illisible : il n'a pas pu être ouvert.");
+  }
+  if (/allocation|too large|out of memory|maximum call stack/i.test(raw)) {
+    return new ClientToolError("Le fichier est trop volumineux pour être traité dans votre navigateur. Essayez avec un fichier plus léger ou sur un appareil plus puissant.");
+  }
+  if (/Failed to fetch dynamically imported module|dynamically imported module/i.test(raw)) {
+    return new ClientToolError("Le moteur de conversion n'a pas pu être chargé. Vérifiez votre connexion puis réessayez.");
+  }
+  if (/[éèàçùêûôîÉÈÀ]/i.test(raw) || /PDF|image|page|fichier|signature/i.test(raw) === false) {
+    return new ClientToolError(raw || "Une erreur est survenue pendant le traitement du fichier.");
+  }
+  return new ClientToolError("Le fichier n'a pas pu être traité : il est peut-être corrompu ou dans un format non pris en charge.");
+}
+
+async function loadPdfDocument(bytes: Uint8Array, updateMetadata = true): Promise<PDFDocument> {
+  try {
+    return await PDFDocument.load(bytes, { updateMetadata });
+  } catch (error) {
+    const raw = error instanceof Error ? error.message : "";
+    if (/encrypt/i.test(raw)) {
+      fail("Ce PDF est protégé par un mot de passe ou chiffré. Retirez sa protection avant de l'utiliser avec cet outil.");
+    }
+    fail("Le fichier PDF semble corrompu ou illisible : il n'a pas pu être ouvert.");
+  }
+}
+
+type CompressionLevel = "light" | "balanced" | "strong";
+
+const COMPRESSION_PRESETS: Record<Exclude<CompressionLevel, "light">, { quality: number; maxDimension: number; maxScale: number; label: string }> = {
+  balanced: { quality: 0.72, maxDimension: 1800, maxScale: 0.85, label: "Équilibré" },
+  strong: { quality: 0.5, maxDimension: 1200, maxScale: 0.6, label: "Fort" },
+};
+
+interface DecodedJpeg {
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
+  dispose: () => void;
+}
+
+async function decodeJpeg(bytes: Uint8Array): Promise<DecodedJpeg> {
+  const blob = new Blob([bytes as unknown as BlobPart], { type: "image/jpeg" });
+  if (typeof createImageBitmap === "function") {
+    const bitmap = await createImageBitmap(blob);
+    return {
+      width: bitmap.width,
+      height: bitmap.height,
+      draw: (ctx, width, height) => ctx.drawImage(bitmap, 0, 0, width, height),
+      dispose: () => bitmap.close?.(),
+    };
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new Image();
+      element.onload = () => resolve(element);
+      element.onerror = () => reject(new Error("Décodage JPEG impossible"));
+      element.src = url;
+    });
+    return {
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+      draw: (ctx, width, height) => ctx.drawImage(img, 0, 0, width, height),
+      dispose: () => URL.revokeObjectURL(url),
+    };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+async function encodeJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Uint8Array> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob((result) => resolve(result), "image/jpeg", quality));
+  if (!blob) throw new Error("Encodage JPEG impossible");
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/**
+ * Recompresse les images JPEG (DCTDecode, RVB 8 bits) intégrées au PDF.
+ * Les images non décodables ou dont la recompression n'apporte rien sont laissées intactes.
+ */
+async function recompressEmbeddedJpegs(
+  doc: PDFDocument,
+  level: Exclude<CompressionLevel, "light">,
+): Promise<{ count: number; bytesBefore: number; bytesAfter: number }> {
+  const preset = COMPRESSION_PRESETS[level];
+  let count = 0;
+  let bytesBefore = 0;
+  let bytesAfter = 0;
+  const entries = doc.context.enumerateIndirectObjects();
+  for (const [ref, obj] of entries) {
+    if (!(obj instanceof PDFRawStream)) continue;
+    const dict = obj.dict;
+    const subtype = dict.get(PDFName.of("Subtype"));
+    if (!(subtype instanceof PDFName) || subtype.decodeText() !== "Image") continue;
+    const filter = dict.get(PDFName.of("Filter"));
+    if (!(filter instanceof PDFName) || filter.decodeText() !== "DCTDecode") continue;
+    const colorSpace = dict.get(PDFName.of("ColorSpace"));
+    if (!(colorSpace instanceof PDFName) || colorSpace.decodeText() !== "DeviceRGB") continue;
+    if (dict.has(PDFName.of("Decode"))) continue;
+    const widthObj = dict.get(PDFName.of("Width"));
+    const heightObj = dict.get(PDFName.of("Height"));
+    const width = widthObj instanceof PDFNumber ? widthObj.asNumber() : 0;
+    const height = heightObj instanceof PDFNumber ? heightObj.asNumber() : 0;
+    if (!width || !height || width > 12000 || height > 12000) continue;
+    const original = obj.contents;
+    if (original.length < 20 * 1024) continue;
+    let decoded: DecodedJpeg | null = null;
+    try {
+      decoded = await decodeJpeg(original);
+      const scale = Math.min(1, preset.maxScale, preset.maxDimension / Math.max(decoded.width, decoded.height));
+      const outWidth = Math.max(1, Math.round(decoded.width * scale));
+      const outHeight = Math.max(1, Math.round(decoded.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = outWidth;
+      canvas.height = outHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      decoded.draw(ctx, outWidth, outHeight);
+      const encoded = await encodeJpeg(canvas, preset.quality);
+      if (encoded.length >= original.length * 0.92) continue;
+      const newDict = dict.clone(doc.context);
+      newDict.set(PDFName.of("Width"), PDFNumber.of(outWidth));
+      newDict.set(PDFName.of("Height"), PDFNumber.of(outHeight));
+      newDict.set(PDFName.of("Length"), PDFNumber.of(encoded.length));
+      newDict.delete(PDFName.of("DecodeParms"));
+      doc.context.assign(ref, PDFRawStream.of(newDict, encoded));
+      count += 1;
+      bytesBefore += original.length;
+      bytesAfter += encoded.length;
+    } catch {
+      /* image non décodable : on la conserve telle quelle */
+    } finally {
+      decoded?.dispose();
+    }
+  }
+  return { count, bytesBefore, bytesAfter };
+}
+
+function formatSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(2)} Mo`;
+  return `${(bytes / 1024).toFixed(0)} Ko`;
+}
+
 function toPdfBlob(bytes: Uint8Array): Blob {
   return new Blob([bytes as unknown as BlobPart], { type: "application/pdf" });
 }
@@ -144,25 +309,53 @@ export async function processPdfClient(opts: {
   toolId: string;
   files: File[];
   options: Record<string, any>;
+  maxPages?: number;
+  planName?: string;
 }): Promise<{ blob: Blob; filename: string; pages?: number; note?: string }> {
-  const { toolId, files, options } = opts;
+  const { toolId, files, options, maxPages, planName } = opts;
   const first = files[0];
   if (!first) throw new Error("Aucun fichier fourni.");
 
-  const result = await processPdfClientCore({ toolId, files, options });
-  const layout = (options.layout || "none") as LayoutTemplate;
-  const format = (options.format || "original") as PageFormat;
-  if (layout !== "none" || format !== "original") {
-    const inputBytes = new Uint8Array(await result.blob.arrayBuffer());
-    const laidOut = await applyLayoutClient(inputBytes, {
-      layout,
-      format,
-      language: (options.language || "fr") as DocLanguage,
-      title: options.title || result.filename.replace(/\.pdf$/i, ""),
-    });
-    return { ...result, blob: toPdfBlob(laidOut), pages: (await PDFDocument.load(laidOut)).getPageCount() };
+  try {
+    // Contrôle de la limite de pages par fichier selon le plan de l'utilisateur.
+    if (maxPages && maxPages > 0) {
+      let totalPages = 0;
+      if (toolId === "images-to-pdf") {
+        totalPages = files.length;
+      } else {
+        for (const file of files) {
+          const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+          if (!isPdf) continue;
+          const doc = await loadPdfDocument(new Uint8Array(await file.arrayBuffer()));
+          totalPages += doc.getPageCount();
+        }
+      }
+      if (totalPages > maxPages) {
+        fail(
+          `Le document contient ${totalPages} page(s), au-delà de la limite de ${maxPages.toLocaleString("fr-FR")} pages par fichier${planName ? ` du plan ${planName}` : ""}. Passez à un plan supérieur pour traiter ce fichier.`,
+        );
+      }
+    }
+
+    const result = await processPdfClientCore({ toolId, files, options });
+    const layout = (options.layout || "none") as LayoutTemplate;
+    const format = (options.format || "original") as PageFormat;
+    // La mise en page / conversion de format ne s'applique qu'aux résultats PDF (pas aux archives ZIP).
+    const producesPdf = toolId !== "pdf-to-images";
+    if (producesPdf && (layout !== "none" || format !== "original")) {
+      const inputBytes = new Uint8Array(await result.blob.arrayBuffer());
+      const laidOut = await applyLayoutClient(inputBytes, {
+        layout,
+        format,
+        language: (options.language || "fr") as DocLanguage,
+        title: options.title || result.filename.replace(/\.pdf$/i, ""),
+      });
+      return { ...result, blob: toPdfBlob(laidOut), pages: (await loadPdfDocument(laidOut)).getPageCount() };
+    }
+    return result;
+  } catch (error) {
+    throw friendlyPdfError(error);
   }
-  return result;
 }
 
 function crc32(buf: Uint8Array): number {
@@ -210,7 +403,7 @@ async function processPdfClientCore(opts: {
     if (files.length < 2) throw new Error("Sélectionnez au moins deux PDF à fusionner.");
     const merged = await PDFDocument.create();
     for (const f of files) {
-      const src = await PDFDocument.load(await fileToBytes(f));
+      const src = await loadPdfDocument(await fileToBytes(f));
       const copied = await merged.copyPages(src, src.getPageIndices());
       copied.forEach((p) => merged.addPage(p));
     }
@@ -219,7 +412,7 @@ async function processPdfClientCore(opts: {
   }
 
   if (toolId === "split") {
-    const src = await PDFDocument.load(await fileToBytes(first));
+    const src = await loadPdfDocument(await fileToBytes(first));
     const max = src.getPageCount();
     const ranges = String(options.ranges || `1-${max}`).trim();
     const pages = parseRanges(ranges, max);
@@ -232,7 +425,7 @@ async function processPdfClientCore(opts: {
   }
 
   if (toolId === "rotate") {
-    const src = await PDFDocument.load(await fileToBytes(first));
+    const src = await loadPdfDocument(await fileToBytes(first));
     const angle = Number(options.angle || 90);
     const max = src.getPageCount();
     const selected = options.ranges ? parseRanges(String(options.ranges), max) : Array.from({ length: max }, (_, i) => i + 1);
@@ -245,7 +438,7 @@ async function processPdfClientCore(opts: {
   }
 
   if (toolId === "delete-pages") {
-    const src = await PDFDocument.load(await fileToBytes(first));
+    const src = await loadPdfDocument(await fileToBytes(first));
     const max = src.getPageCount();
     const toDelete = new Set(parseRanges(String(options.ranges || ""), max));
     if (toDelete.size === 0) throw new Error("Indiquez les pages à supprimer. Exemple : 2,4-5");
@@ -273,18 +466,61 @@ async function processPdfClientCore(opts: {
   }
 
   if (toolId === "compress") {
-    const src = await PDFDocument.load(await fileToBytes(first), { updateMetadata: false });
-    const bytes = await src.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 50 });
-    const original = first.size;
-    const saved = original - bytes.byteLength;
-    const note = saved > 0
-      ? `Compression appliquée : -${((saved / original) * 100).toFixed(1)}% (${(original/1024/1024).toFixed(2)} Mo → ${(bytes.byteLength/1024/1024).toFixed(2)} Mo).`
-      : "Fichier déjà optimisé : le moteur a réécrit la structure, mais la taille n'a pas diminué davantage.";
-    return { blob: toPdfBlob(bytes), filename: "compresse.pdf", pages: src.getPageCount(), note };
+    const level = (["light", "balanced", "strong"].includes(options.compressionLevel) ? options.compressionLevel : "balanced") as CompressionLevel;
+    const originalBytes = await fileToBytes(first);
+    const originalSize = originalBytes.byteLength;
+    const src = await loadPdfDocument(originalBytes, false);
+    const pageCount = src.getPageCount();
+
+    let imagesRecompressed = 0;
+    let imagesBytesBefore = 0;
+    let imagesBytesAfter = 0;
+    if (level !== "light") {
+      const stats = await recompressEmbeddedJpegs(src, level);
+      imagesRecompressed = stats.count;
+      imagesBytesBefore = stats.bytesBefore;
+      imagesBytesAfter = stats.bytesAfter;
+    }
+
+    let optimized: Uint8Array | null = null;
+    try {
+      optimized = await src.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 50 });
+    } catch {
+      optimized = null;
+    }
+
+    const candidate = optimized && optimized.byteLength < originalSize ? optimized : originalBytes;
+    const saved = originalSize - candidate.byteLength;
+    const label = level === "light" ? "structure seule, sans perte" : `niveau ${COMPRESSION_PRESETS[level].label}`;
+
+    if (saved <= 0) {
+      const imageDetail =
+        level === "light"
+          ? " Choisissez le niveau Équilibré ou Fort pour tenter de recompresser les images JPEG intégrées."
+          : imagesRecompressed === 0
+            ? " Aucune image JPEG RVB recompressable n'a été détectée dans ce document."
+            : "";
+      return {
+        blob: toPdfBlob(originalBytes),
+        filename: "compresse.pdf",
+        pages: pageCount,
+        note: `Fichier déjà optimisé : aucune réduction supplémentaire n'a été possible (${formatSize(originalSize)} conservés, fichier d'origine renvoyé sans modification).${imageDetail}`,
+      };
+    }
+
+    const percent = ((saved / originalSize) * 100).toFixed(1);
+    const imageInfo =
+      level !== "light" && imagesRecompressed > 0
+        ? ` ${imagesRecompressed} image(s) JPEG recompressée(s) (${formatSize(imagesBytesBefore)} → ${formatSize(imagesBytesAfter)}, compression avec légère perte). Le texte du PDF reste sélectionnable.`
+        : level !== "light"
+          ? " Aucune image JPEG RVB recompressable détectée : seule la structure a été optimisée."
+          : " Optimisation sans perte de la structure uniquement.";
+    const note = `Compression appliquée (${label}) : ${formatSize(originalSize)} → ${formatSize(candidate.byteLength)}, soit -${percent} %.${imageInfo}`;
+    return { blob: toPdfBlob(candidate), filename: "compresse.pdf", pages: pageCount, note };
   }
 
   if (toolId === "watermark") {
-    const src = await PDFDocument.load(await fileToBytes(first));
+    const src = await loadPdfDocument(await fileToBytes(first));
     const font = await src.embedFont(StandardFonts.HelveticaBold);
     const text = String(options.watermarkText || "CONFIDENTIEL").trim() || "CONFIDENTIEL";
     const opacity = Math.min(1, Math.max(0.05, Number(options.watermarkOpacity ?? 0.18)));
@@ -308,7 +544,7 @@ async function processPdfClientCore(opts: {
   }
 
   if (toolId === "numbering") {
-    const src = await PDFDocument.load(await fileToBytes(first));
+    const src = await loadPdfDocument(await fileToBytes(first));
     const font = await src.embedFont(StandardFonts.Helvetica);
     const start = Math.max(1, parseInt(String(options.numberingStart || 1), 10) || 1);
     const pages = src.getPages();
@@ -324,7 +560,7 @@ async function processPdfClientCore(opts: {
   }
 
   if (toolId === "organize") {
-    const src = await PDFDocument.load(await fileToBytes(first));
+    const src = await loadPdfDocument(await fileToBytes(first));
     const max = src.getPageCount();
     const orderRaw = String(options.pageOrder || "").trim();
     const order = orderRaw ? parseRanges(orderRaw.replace(/,/g, ","), max) : Array.from({ length: max }, (_, i) => i + 1);
@@ -347,7 +583,7 @@ async function processPdfClientCore(opts: {
     const pdfFile = files.find((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
     const imgFile = files.find((f) => f.type === "image/png" || f.name.toLowerCase().endsWith(".png"));
     if (!pdfFile || !imgFile) throw new Error("Fournissez le PDF et une signature PNG.");
-    const src = await PDFDocument.load(await fileToBytes(pdfFile));
+    const src = await loadPdfDocument(await fileToBytes(pdfFile));
     const sigBytes = await fileToBytes(imgFile);
     const sig = await src.embedPng(sigBytes);
     const pageIndex = Math.max(1, Number(options.signPage || 1)) - 1;
