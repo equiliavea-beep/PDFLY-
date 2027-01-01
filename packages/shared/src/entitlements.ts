@@ -126,7 +126,7 @@ export function checkMonthlyOperations(used: number, limits: PlanLimits): Access
     return {
       allowed: false,
       code: "QUOTA_EXCEEDED",
-      message: `Quota mensuel atteint (${limits.monthlyOperations} traitements). Passez à un plan supérieur ou attendez le mois prochain.`,
+      message: `Quota de traitements atteint (${limits.monthlyOperations} traitements inclus). Passez à un plan supérieur ou attendez le renouvellement de votre période.`,
     };
   }
   return { allowed: true };

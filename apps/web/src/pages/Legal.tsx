@@ -105,7 +105,7 @@ function Cgv() {
           ]}
         />
         <P>
-          Les limites applicables à chaque offre (taille maximale des fichiers, nombre de traitements par mois calendaire, nombre de pages par fichier, crédits PDFly AI, fonctionnalités incluses) sont celles affichées sur la page Tarifs au moment de la souscription. Les fonctions « PDF → Image » et « Protéger PDF », bien que mentionnées dans le catalogue, ne sont pas encore livrées et ne donnent pas lieu à un engagement de disponibilité immédiate.
+          Les limites applicables à chaque offre (taille maximale des fichiers, nombre de traitements, nombre de pages par fichier, crédits PDFly AI, fonctionnalités incluses) sont celles affichées sur la page Tarifs au moment de la souscription. Les quotas de traitements et de crédits PDFly AI s'appliquent pendant la période d'abonnement (30 jours pour Starter et Pro ; mois en cours pour le plan Free) et ne sont pas reportés. La fonction « Protéger PDF », mentionnée dans le catalogue, n'est pas encore livrée et est signalée « Bientôt disponible ».
         </P>
 
         <H2>3. Paiement</H2>
@@ -123,7 +123,7 @@ function Cgv() {
 
         <H2>5. Durée, expiration et renouvellement</H2>
         <P>
-          Chaque souscription Starter ou Pro est conclue pour une durée ferme de 30 jours à compter de son activation. À son terme, les droits associés expirent automatiquement et le compte retrouve les limites du plan Free. Les quotas mensuels (traitements et crédits IA) sont réinitialisés au début de chaque mois calendaire (UTC) et ne sont pas reportés.
+          Chaque souscription Starter ou Pro est conclue pour une durée ferme de 30 jours à compter de son activation. À son terme, les droits associés expirent automatiquement et le compte retrouve les limites du plan Free. Les quotas de traitements et de crédits IA s'appliquent pendant la période d'abonnement (30 jours pour Starter et Pro ; mois en cours pour le plan Free) et ne sont pas reportés.
         </P>
 
         <H2>6. Droit de rétractation et remboursement</H2>

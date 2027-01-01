@@ -700,7 +700,7 @@ const LEGAL_HTML = {
 </section>
 <section class="pr-section">
 <h2>5. Durée et quotas</h2>
-<p>Chaque souscription est conclue pour une durée ferme de 30 jours. Les quotas mensuels (traitements et crédits IA) sont réinitialisés chaque mois calendaire et ne sont pas reportés. Les fonctions annoncées mais non encore livrées (par exemple la protection par mot de passe) sont signalées « Bientôt disponible » et ne donnent pas lieu à un engagement de disponibilité immédiate.</p>
+<p>Chaque souscription est conclue pour une durée ferme de 30 jours. Les quotas de traitements et de crédits PDFly AI s'appliquent pendant la période d'abonnement (30 jours pour Starter et Pro ; mois en cours pour le plan Free) et ne sont pas reportés. Les fonctions annoncées mais non encore livrées (par exemple la protection par mot de passe) sont signalées « Bientôt disponible » et ne donnent pas lieu à un engagement de disponibilité immédiate.</p>
 </section>
 <section class="pr-section">
 <h2>6. Rétractation et remboursement</h2>

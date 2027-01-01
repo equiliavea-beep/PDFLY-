@@ -65,7 +65,7 @@ const COMPARISON_ROWS: Array<{ label: string; render: (plan: PlanId) => string }
   { label: "Prix", render: (p) => `${PLANS[p].price === 0 ? "0" : PLANS[p].price.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} FCFA` },
   { label: "Durée", render: (p) => (p === "free" ? "Sans limite" : "30 jours") },
   { label: "Taille max par fichier", render: (p) => `${PLANS[p].limits.maxFileSizeMB} Mo` },
-  { label: "Traitements par mois", render: (p) => PLANS[p].limits.monthlyOperations.toLocaleString("fr-FR") },
+  { label: "Traitements inclus", render: (p) => `${PLANS[p].limits.monthlyOperations.toLocaleString("fr-FR")} / ${p === "free" ? "mois" : "période de 30 jours"}` },
   { label: "Pages max par fichier", render: (p) => PLANS[p].limits.maxPagesPerFile.toLocaleString("fr-FR") },
   { label: "Crédits PDFly AI par mois", render: (p) => PLANS[p].limits.aiCredits.toLocaleString("fr-FR") },
   { label: "Traitement par lot", render: (p) => (PLANS[p].limits.batch ? "Inclus" : "Non") },
@@ -201,7 +201,7 @@ export default function PricingPage() {
             <p className="text-sm">
               Votre plan actuel : <span className="font-bold">{PLANS[currentPlan].name}</span>
               {entitlements.expiresAt ? ` · actif jusqu'au ${formatDate(entitlements.expiresAt)}` : " · sans expiration"}
-              <span className="text-muted-foreground"> · {entitlements.usage.operationsThisMonth}/{entitlements.limits.monthlyOperations} traitements ce mois</span>
+              <span className="text-muted-foreground"> · {entitlements.usage.operationsThisMonth}/{entitlements.limits.monthlyOperations} traitements {entitlements.plan === "free" ? "ce mois" : "sur la période"}</span>
             </p>
             <Button variant="secondary" size="sm" onClick={() => void reload()}>Actualiser mon plan</Button>
           </div>
@@ -247,7 +247,7 @@ export default function PricingPage() {
                   </ul>
                   <div className="mt-6 rounded-lg border border-border bg-secondary/50 p-3.5 text-xs text-muted-foreground">
                     <p className="flex justify-between gap-2"><span>Fichiers</span><span className="font-semibold text-foreground">≤ {def.limits.maxFileSizeMB} Mo</span></p>
-                    <p className="mt-1.5 flex justify-between gap-2"><span>Traitements / mois</span><span className="font-semibold text-foreground">{def.limits.monthlyOperations.toLocaleString("fr-FR")}</span></p>
+                    <p className="mt-1.5 flex justify-between gap-2"><span>Traitements inclus</span><span className="font-semibold text-foreground">{def.limits.monthlyOperations.toLocaleString("fr-FR")} / {def.id === "free" ? "mois" : "30 jours"}</span></p>
                     <p className="mt-1.5 flex justify-between gap-2"><span>Pages / fichier</span><span className="font-semibold text-foreground">{def.limits.maxPagesPerFile.toLocaleString("fr-FR")}</span></p>
                     <p className="mt-1.5 flex justify-between gap-2"><span>Crédits PDFly AI</span><span className="font-semibold text-foreground">{def.limits.aiCredits.toLocaleString("fr-FR")}</span></p>
                   </div>

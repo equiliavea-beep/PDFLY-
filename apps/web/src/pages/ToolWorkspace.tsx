@@ -594,6 +594,9 @@ const handleDeleteDoc = async () => {
   const busy = progress.active;
   const downloadLabel = tool.id === "pdf-to-images" ? "Télécharger le ZIP" : "Télécharger le PDF";
   const isLocalResult = doc?.id?.startsWith("local-") ?? false;
+  const quotaWindowLabel = userPlan === "free" ? "ce mois" : "sur votre période de 30 jours";
+  const quotaExhausted = entitlements ? entitlements.usage.operationsRemaining <= 0 : false;
+  const planExpired = entitlements?.expiresAt ? new Date(entitlements.expiresAt).getTime() <= Date.now() : false;
 
   return (
     <div className="page-container py-8 sm:py-10">
@@ -1059,12 +1062,23 @@ const handleDeleteDoc = async () => {
                   </div>
                 ) : null}
 
+                {planExpired ? (
+                  <Alert variant="warning" title="Abonnement expiré">
+                    Votre abonnement {plan.name} a expiré. Vous êtes repassé sur les limites Free.{" "}
+                    <Link to="/pricing" className="link-inline">Renouveler votre offre</Link>.
+                  </Alert>
+                ) : quotaExhausted ? (
+                  <Alert variant="warning" title="Quota de traitements atteint">
+                    Vous avez utilisé tous vos traitements {quotaWindowLabel} ({entitlements?.limits.monthlyOperations.toLocaleString("fr-FR")}).
+                    {" "}<Link to="/pricing" className="link-inline">Passer à un plan supérieur</Link> pour continuer.
+                  </Alert>
+                ) : null}
                 {submitError ? <Alert variant="danger" title="Impossible de lancer le traitement">{submitError}</Alert> : null}
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs text-muted-foreground">
                     {entitlements
-                      ? `${entitlements.usage.operationsRemaining} traitement${entitlements.usage.operationsRemaining > 1 ? "s" : ""} restant${entitlements.usage.operationsRemaining > 1 ? "s" : ""} ce mois · ${plan.name}`
+                      ? `${entitlements.usage.operationsRemaining} traitement${entitlements.usage.operationsRemaining > 1 ? "s" : ""} restant${entitlements.usage.operationsRemaining > 1 ? "s" : ""} ${quotaWindowLabel} · ${plan.name}`
                       : "Traitement local dans votre navigateur"}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -1205,11 +1219,11 @@ const handleDeleteDoc = async () => {
                   <>
                     <div>
                       <div className="mb-1.5 flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Traitements ce mois</span>
+                        <span className="text-muted-foreground">Traitements ({quotaWindowLabel})</span>
                         <span className="font-semibold">{entitlements.usage.operationsThisMonth} / {entitlements.limits.monthlyOperations.toLocaleString("fr-FR")}</span>
                       </div>
                       <Progress value={(entitlements.usage.operationsThisMonth / Math.max(1, entitlements.limits.monthlyOperations)) * 100} />
-                      <p className="mt-1.5 text-xs text-muted-foreground">{entitlements.usage.operationsRemaining.toLocaleString("fr-FR")} restant(s)</p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">{entitlements.usage.operationsRemaining.toLocaleString("fr-FR")} restant(s){planExpired ? " · abonnement expiré" : ""}</p>
                     </div>
                     <div>
                       <div className="mb-1.5 flex items-center justify-between text-xs">
@@ -1232,7 +1246,7 @@ const handleDeleteDoc = async () => {
                   <div className="mt-3 space-y-3">
                 <div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Traitements ce mois</span>
+                    <span className="text-muted-foreground">Traitements (ce mois)</span>
                     <span className="font-semibold">— / 20</span>
                   </div>
                   <p className="mt-1.5 text-xs text-muted-foreground">Connectez-vous pour suivre votre quota.</p>
