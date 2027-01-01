@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
+import { initConsent } from "./lib/consent";
 import "./styles.css";
+
+// Applique un consentement déjà enregistré avant le rendu (aucun script sans accord préalable).
+initConsent();
 
 const queryClient = new QueryClient({
   defaultOptions: {

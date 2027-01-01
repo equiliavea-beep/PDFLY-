@@ -749,8 +749,10 @@ const LEGAL_HTML = {
 <ul class="pr-list">
 <li>Désactiver la personnalisation des annonces Google dans les <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">paramètres d'annonces Google</a>.</li>
 <li>Vous opposer aux cookies publicitaires tiers via les paramètres de votre navigateur ou les outils de votre plateforme (voir aussi <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener">aboutads.info/choices</a> et, en Europe, <a href="https://www.youronlinechoices.eu/" target="_blank" rel="noopener">youronlinechoices.eu</a>).</li>
-<li>Refuser les cookies non essentiels via le bandeau de consentement lorsqu'il est proposé.</li>
+<li>Accepter, refuser ou personnaliser les cookies non essentiels via le bandeau de consentement affiché à la première visite.</li>
+<li>Modifier votre choix à tout moment via le lien « Gérer mes cookies » en pied de page.</li>
 </ul>
+<p>Les scripts Google AdSense et Google Tag Manager ne sont chargés qu'après votre accord explicite : aucun traceur publicitaire ou de mesure n'est activé avant votre choix, et les signaux de consentement (Google Consent Mode) sont transmis aux services concernés.</p>
 <p>Le refus des cookies publicitaires n'empêche pas l'utilisation des outils PDF ; des annonces non personnalisées peuvent alors rester affichées.</p>
 <p>Le site utilise également <strong>Google Tag Manager</strong> (conteneur GTM-KTFGJDSH) pour charger et organiser des balises de mesure et de publicité. Le conteneur GTM lui-même ne diffuse pas d'annonces ; il charge les services configurés, notamment Google AdSense.</p>
 </section>

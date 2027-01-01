@@ -12,15 +12,20 @@
     <meta name="theme-color" content="#faf5e8" />
     <meta name="google-adsense-account" content="ca-pub-8634052650473065" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8634052650473065"
-      crossorigin="anonymous"
-    ></script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KTFGJDSH"></script>
     <script>
+      // Consent Mode v2 : tout est refusé par défaut. Les scripts AdSense et GTM
+      // ne sont injectés qu'après le choix explicite de l'utilisateur (src/lib/consent.ts).
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        functionality_storage: 'granted',
+        security_storage: 'granted',
+        wait_for_update: 500
+      });
       gtag('js', new Date());
     </script>
 

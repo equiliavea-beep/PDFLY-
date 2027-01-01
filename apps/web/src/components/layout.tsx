@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { PLANS } from "@pdfly/shared";
 import { api, markAllNotificationsRead, type NotificationItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { openConsentManager } from "@/lib/consent";
+import { ConsentBanner } from "./ConsentBanner";
 import { cn, formatDateTime, initials } from "@/lib/utils";
 import {
   Badge,
@@ -321,6 +323,11 @@ export function SiteLayout() {
               <li><Link to="/legal/mentions-legales" className="text-muted-foreground hover:text-foreground">Mentions légales</Link></li>
               <li><Link to="/legal/cgv" className="text-muted-foreground hover:text-foreground">Conditions générales de vente</Link></li>
               <li><Link to="/legal/confidentialite" className="text-muted-foreground hover:text-foreground">Confidentialité</Link></li>
+              <li>
+                <button type="button" onClick={openConsentManager} className="text-left text-muted-foreground hover:text-foreground">
+                  Gérer mes cookies
+                </button>
+              </li>
               <li><Link to="/ThankYou" className="text-muted-foreground hover:text-foreground">Remerciements</Link></li>
             </ul>
           </div>
@@ -332,6 +339,7 @@ export function SiteLayout() {
           </div>
         </div>
       </footer>
+      <ConsentBanner />
     </div>
   );
 }
