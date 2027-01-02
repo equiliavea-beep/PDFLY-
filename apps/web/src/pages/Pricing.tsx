@@ -457,15 +457,23 @@ export default function PricingPage() {
                 <p className="flex items-start gap-2"><Lock className="mt-0.5 size-3.5 shrink-0 text-success" /> Vos informations de paiement sont saisies uniquement chez SasPay. PDFly Flow ne stocke jamais votre code Mobile Money ni votre numéro de carte.</p>
               </div>
 
+              <div className="rounded-lg border border-border bg-muted/40 p-3">
+                <p className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-foreground">Plan {planDef.name} · 30 jours</span>
+                  <span className="font-semibold text-foreground">{formatPrice(planDef)}</span>
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Sans reconduction automatique · activation après confirmation du paiement par SasPay.</p>
+              </div>
+
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                 <Button type="button" variant="secondary" onClick={() => handleDialogChange(false)} disabled={submitting}>Annuler</Button>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" disabled={submitting} data-testid="checkout-submit">
                   {submitting ? <Loader2 className="animate-spin" /> : <Lock />}
-                  {submitting ? "Initialisation du paiement…" : `Payer ${formatPrice(planDef)} avec SasPay`}
+                  {submitting ? "Initialisation du paiement…" : `Valider l'achat — ${formatPrice(planDef)}`}
                 </Button>
               </div>
               <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                En continuant, vous acceptez les <Link to="/legal/cgv" className="link-inline">conditions générales de vente</Link>. Le plan est activé uniquement après vérification du paiement auprès de SasPay.
+                En validant, vous acceptez les <Link to="/legal/cgv" className="link-inline">conditions générales de vente</Link>. Le plan est activé uniquement après vérification du paiement auprès de SasPay.
               </p>
             </form>
           ) : null}

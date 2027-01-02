@@ -9,6 +9,9 @@
     "run_worker_first": ["/*"]
   },
   "workers_dev": true,
+  "vars": {
+    "SASPAY_BASE_URL": "https://api.saspay.me/api/v1"
+  },
   "routes": [
     { "pattern": "pdflysmartflow.pro", "custom_domain": true },
     { "pattern": "www.pdflysmartflow.pro", "custom_domain": true }
