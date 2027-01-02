@@ -388,9 +388,11 @@ export default function PricingPage() {
         <DialogContent
           title={planDef ? `Souscrire au plan ${planDef.name}` : "Souscrire"}
           description={planDef ? `${formatPrice(planDef)} pour 30 jours · paiement sécurisé par SasPay.` : undefined}
+          className="flex max-h-[85vh] flex-col overflow-hidden"
         >
           {planDef && selectedPlan ? (
-            <form onSubmit={onSubmit} className="space-y-4" noValidate>
+            <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
               <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/50 px-4 py-3">
                 <div>
                   <p className="text-sm font-bold">PDFly Flow {planDef.name}</p>
@@ -457,24 +459,28 @@ export default function PricingPage() {
                 <p className="flex items-start gap-2"><Lock className="mt-0.5 size-3.5 shrink-0 text-success" /> Vos informations de paiement sont saisies uniquement chez SasPay. PDFly Flow ne stocke jamais votre code Mobile Money ni votre numéro de carte.</p>
               </div>
 
-              <div className="rounded-lg border border-border bg-muted/40 p-3">
-                <p className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-foreground">Plan {planDef.name} · 30 jours</span>
-                  <span className="font-semibold text-foreground">{formatPrice(planDef)}</span>
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Sans reconduction automatique · activation après confirmation du paiement par SasPay.</p>
               </div>
 
-              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-                <Button type="button" variant="secondary" onClick={() => handleDialogChange(false)} disabled={submitting}>Annuler</Button>
-                <Button type="submit" disabled={submitting} data-testid="checkout-submit">
-                  {submitting ? <Loader2 className="animate-spin" /> : <Lock />}
-                  {submitting ? "Initialisation du paiement…" : `Valider l'achat — ${formatPrice(planDef)}`}
-                </Button>
+              {/* Footer de validation — toujours visible */}
+              <div className="mt-4 shrink-0 border-t border-border bg-white pt-3.5">
+                <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-primary/50 bg-primary/5 px-3.5 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold tracking-[-0.01em] text-foreground">Plan {planDef.name} · 30 jours</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">Sans reconduction automatique · activation après vérification du paiement par SasPay</p>
+                  </div>
+                  <p className="shrink-0 text-xl font-extrabold tracking-[-0.02em] text-foreground">{formatPrice(planDef)}</p>
+                </div>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button type="button" variant="secondary" onClick={() => handleDialogChange(false)} disabled={submitting}>Annuler</Button>
+                  <Button type="submit" disabled={submitting} data-testid="checkout-submit" className="w-full sm:w-auto">
+                    {submitting ? <Loader2 className="animate-spin" /> : <Lock />}
+                    {submitting ? "Initialisation du paiement…" : `Valider l'achat — ${formatPrice(planDef)}`}
+                  </Button>
+                </div>
+                <p className="mt-2.5 text-center text-[11px] leading-relaxed text-muted-foreground">
+                  En validant, vous acceptez les <Link to="/legal/cgv" className="link-inline">conditions générales de vente</Link>. Activation uniquement après vérification du paiement auprès de SasPay.
+                </p>
               </div>
-              <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                En validant, vous acceptez les <Link to="/legal/cgv" className="link-inline">conditions générales de vente</Link>. Le plan est activé uniquement après vérification du paiement auprès de SasPay.
-              </p>
             </form>
           ) : null}
         </DialogContent>
